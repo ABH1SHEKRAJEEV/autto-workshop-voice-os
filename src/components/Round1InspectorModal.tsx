@@ -290,8 +290,9 @@ export function Round1InspectorModal({
                   </li>
                   <li>
                     Import <code className="font-mono text-signal-orange">wispr-flow-dictionary.csv</code>.
-                    Flow reads it as vocabulary and correction rows, so the Hinglish shop
-                    terms land without English autocorrect drift.
+                    It is headerless and one entry per line in Flow's
+                    misspelling,correction order (19 correction rows plus 3 single-term
+                    vocabulary rows), so Hinglish shop terms land without English autocorrect drift.
                   </li>
                   <li>
                     Optional: import <code className="font-mono text-signal-orange">wispr-flow-snippets.json</code>{" "}

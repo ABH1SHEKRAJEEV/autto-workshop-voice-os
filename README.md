@@ -38,18 +38,18 @@ Wispr Flow has no public API. It types into whatever field holds focus, so AUTTO
 
 - **Permanently armed bar.** The voice bar self-focuses, and 1.2s of silence commits the command with no keyboard press.
 - **Measured, not claimed.** The console counts physical keydowns and insertion deltas. A finished utterance that lands with 0 or 1 keystrokes and 8+ characters in one burst is labelled `OS_DICTATION_BURST`; typed text is labelled `MANUAL_TYPED`. Each command prints `Source: ... | keystrokes | burst chars | words | latency`, so anyone can verify the claim in the UI or DevTools.
-- **Vocabulary pack.** `wispr-flow-dictionary.csv` is import-ready for Flow Dictionary (two columns, `term,correction`, no header, desktop bulk import). It covers 22 Hinglish workshop terms and the seeded RTO plates.
-- **Snippets pack.** `wispr-flow-snippets.json` is import-ready for Flow Snippets (array of `name` and `text`), turning four short triggers into full job-card sentences.
+- **Vocabulary pack.** `wispr-flow-dictionary.csv` is import-ready for Flow Dictionary (headerless desktop bulk import, 19 `misspelling,correction` rows plus 3 single-column vocabulary entries, every row within Flow's 60-character first-column limit). It covers the 22 Hinglish workshop terms and the seeded RTO plates.
+- **Snippets pack.** `wispr-flow-snippets.json` is import-ready for Flow Snippets (a JSON array of `name` and `text` objects only), turning four short triggers into full job-card sentences.
 - **Command Mode edits.** `Edit Last` reloads the previous utterance, pauses the silence commit and selects the text, so a Flow Command Mode correction can rewrite it before resubmission.
 - **Browser mic fallback.** Chrome and Edge users can also use the in-page mic, locked to `en-IN` so Hinglish stays in Latin script.
 
 ## 5. Five-Step Demo Flow
 
-1. Open the app. The header shows the runtime mode pill and `Shop Khata: Rs ...`.
-2. Dictate or click `1. CHECK HISTORY` for KL-07-CD-4821 and hear the returning-vehicle briefing.
-3. Click `2. LOG REPAIR` for carburettor, brake shoe, spark plugs and oil. Watch the totals and GST split appear.
-4. Click `3. VOICE UNDO`, then `Edit Last` to show a Command Mode style correction.
-5. Click `4. WHATSAPP BILL`, then review the WhatsApp receipt drawer and UPI QR. `Shop Khata` lists outstanding udhaar with a UPI reminder link per debtor.
+1. Open the app. The header shows the runtime mode pill and `Shop Khata: Rs 350`.
+2. Dictate or click `1. CHECK HISTORY` for KL-07-CD-4821 and hear the returning-vehicle briefing (last visit Rs 1240, prior udhaar Rs 200).
+3. Click `2. LOG REPAIR` for carburettor, brake shoe, spark plugs and oil. The job card lands on **Rs 1240** (180 labour + 280 + 360 + 420 parts) with the GST split and udhaar untouched.
+4. Click `3. VOICE UNDO`, then `Edit Last` to show a Command Mode style correction. The oil drops 420 to 390, so the job total becomes **Rs 1210**.
+5. Click `4. WHATSAPP BILL`, then review the WhatsApp receipt drawer and UPI QR. Rs 600 collected leaves Rs 610 on this job, so `Shop Khata` shows **Rs 810** (610 new + 200 prior) with a UPI reminder link for the debtor.
 
 Failure recovery is demoable too: `Test Noise` rejects garage static with zero database writes, a malformed customer number is refused instead of overwriting a stored phone, and an unpriced custom job asks for the rupee amount.
 
