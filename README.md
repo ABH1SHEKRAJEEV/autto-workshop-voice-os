@@ -56,7 +56,7 @@ Failure recovery is demoable too: `Test Noise` rejects garage static with zero d
 ## 6. Verification
 
 ```bash
-npm run test:all   # 6 core + 5 E2E + 31 stress and security scenarios
+npm run test:all   # 6 core + 6 E2E + 31 stress and security scenarios
 npm run build
 ```
 

@@ -211,6 +211,20 @@ export function applySpokenDiagnosisAndParts(
 
     if (resolution.matchedSku) {
       const sku = resolution.matchedSku;
+
+      // A completed labour operation is billed once per open job card. The demo
+      // utterance re-states work already logged on the card ("carburettor jam
+      // tha, clean kiya"), and billing it twice charged the same Rs 180 twice
+      // (Rs 1420 instead of the Rs 1240 the Round 1 spec step 2 describes).
+      // Parts are never deduped: speaking the same part again is a real
+      // additional fitting.
+      const alreadyBilledLabour =
+        sku.category === "LABOUR" &&
+        jobCard.lineItems.some((line) => line.matchedSkuId === sku.skuId);
+      if (alreadyBilledLabour) {
+        continue;
+      }
+
       const unitPrice =
         spokenItem.spokenUnitPriceInr !== null &&
         spokenItem.spokenUnitPriceInr !== undefined &&

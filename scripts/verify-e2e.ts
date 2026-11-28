@@ -116,6 +116,52 @@ function runEndToEndAuditSuite(): void {
     "[PASS] 5. LOX-03 Server-Locked UPI Payload & 25x25 QR Finder Geometry"
   );
 
+  // 6. Round 1 spec step 2 arithmetic: the canonical demo utterance bills the
+  // carburettor clean exactly once (it is already on the open card) and lands on
+  // Rs 1240, then undo of 420 -> 390 lands on Rs 1210, then Rs 600 paid leaves
+  // Rs 610 udhaar on top of the seeded Rs 200 = Rs 810.
+  const specDb = createSeedDatabaseState();
+  const specVehicle = findVehicleBySpokenIdentifier(specDb, "4821")!;
+  const specJob = specDb.jobCards[specVehicle.activeJobCardId!];
+  const specUtterance =
+    "4821 mein carburettor jam tha, clean kiya, rear brake shoe 280 rupaye, " +
+    "do spark plug 180 rupaye aur mobil oil 420 daala, agli baar chain sprocket badalna padega";
+  const specParsed = parseVoiceUtteranceDeterministically(specUtterance);
+  applySpokenDiagnosisAndParts(specJob, {
+    rawUtterance: specUtterance,
+    reportedSymptoms: specParsed.reportedSymptoms,
+    diagnosticFindings: specParsed.diagnosticFindings,
+    advisoriesForNextVisit: specParsed.advisoriesForNextVisit,
+    itemsToAdd: specParsed.itemsToAdd
+  });
+
+  const carbLines = specJob.lineItems.filter((item) =>
+    item.canonicalName.toLowerCase().includes("carburettor")
+  );
+  assert.strictEqual(
+    carbLines.length,
+    1,
+    "Carburettor labour must not be billed twice on the same job card"
+  );
+  assert.strictEqual(specJob.grandTotalInr, 1240);
+
+  applyVoiceCorrectionOrUndo(specJob, {
+    rawUtterance: "Arre galat, mobil oil 420 nahi 390 karo",
+    targetTerm: "mobil oil",
+    correctedUnitPriceInr: 390
+  });
+  assert.strictEqual(specJob.grandTotalInr, 1210);
+
+  const specSettle = settleJobCardAndArchiveHistory(specVehicle, specJob, {
+    rawUtterance: "4821 ka report aur bill WhatsApp karo, 600 UPI aaya baaki udhaar",
+    paymentCollectedInr: 600,
+    paymentMode: "MIXED"
+  });
+  assert.strictEqual(specSettle.updatedVehicle.totalCumulativeUdhaarInr, 810);
+  console.log(
+    "[PASS] 6. Round 1 Spec Arithmetic (Rs 1240 -> undo 1210 -> 610 new udhaar + 200 = 810)"
+  );
+
   console.log("=== ALL E2E INVARIANTS PASSED ===");
 }
 
