@@ -1,0 +1,381 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T19:08:34.899Z",
+  "title": "Design System: AUTTO",
+  "extensions": {
+    "colorMeta": {
+      "pit-black": {
+        "role": "neutral",
+        "displayName": "Pit Black",
+        "canonical": "#0B0C0E",
+        "tonalRamp": [
+          "#212326",
+          "#373B43",
+          "#4E5460",
+          "#676F7E",
+          "#838B9A",
+          "#A5ABB6",
+          "#C7CAD1",
+          "#E9EAEC"
+        ]
+      },
+      "pit-slate": {
+        "role": "neutral",
+        "displayName": "Pit Slate",
+        "canonical": "#13161B",
+        "tonalRamp": [
+          "#202327",
+          "#343B46",
+          "#4A5364",
+          "#626F84",
+          "#7E8B9F",
+          "#A1AAB9",
+          "#C4CAD4",
+          "#E9EAED"
+        ]
+      },
+      "pit-elevated": {
+        "role": "neutral",
+        "displayName": "Pit Elevated",
+        "canonical": "#181C23",
+        "tonalRamp": [
+          "#202327",
+          "#343B47",
+          "#495364",
+          "#616E85",
+          "#7D8AA1",
+          "#A0AABA",
+          "#C4CAD4",
+          "#E9EAED"
+        ]
+      },
+      "pit-muted": {
+        "role": "neutral",
+        "displayName": "Pit Muted",
+        "canonical": "#262B35",
+        "tonalRamp": [
+          "#202327",
+          "#353A46",
+          "#4B5363",
+          "#636D83",
+          "#7F8A9F",
+          "#A2AAB9",
+          "#C5CAD3",
+          "#E9EAEC"
+        ]
+      },
+      "pit-line": {
+        "role": "neutral",
+        "displayName": "Pit Line",
+        "canonical": "#1C2027",
+        "tonalRamp": [
+          "#202327",
+          "#353B46",
+          "#4B5363",
+          "#636E83",
+          "#7F8B9E",
+          "#A2AAB9",
+          "#C5CAD3",
+          "#E9EAEC"
+        ]
+      },
+      "ticket-ivory": {
+        "role": "neutral",
+        "displayName": "Ticket Ivory",
+        "canonical": "#F4F1EA",
+        "tonalRamp": [
+          "#2A261E",
+          "#4D442D",
+          "#6E6040",
+          "#917F54",
+          "#AD9B71",
+          "#C3B698",
+          "#DAD1BE",
+          "#EEECE7"
+        ]
+      },
+      "ticket-grey": {
+        "role": "neutral",
+        "displayName": "Ticket Grey",
+        "canonical": "#9BA3B0",
+        "tonalRamp": [
+          "#212326",
+          "#373C43",
+          "#4E555F",
+          "#67707E",
+          "#848C9A",
+          "#A5ABB6",
+          "#C7CBD1",
+          "#E9EAEC"
+        ]
+      },
+      "ticket-dim": {
+        "role": "neutral",
+        "displayName": "Ticket Dim",
+        "canonical": "#646D7C",
+        "tonalRamp": [
+          "#222326",
+          "#383C43",
+          "#4F555F",
+          "#68707D",
+          "#858C99",
+          "#A6ACB5",
+          "#C7CBD1",
+          "#E9EAEC"
+        ]
+      },
+      "signal-orange": {
+        "role": "primary",
+        "displayName": "Signal Orange",
+        "canonical": "#FF6B00",
+        "tonalRamp": [
+          "#372110",
+          "#713509",
+          "#A04B0D",
+          "#D46311",
+          "#EE7F2F",
+          "#F3A268",
+          "#F7C5A1",
+          "#F6E9DF"
+        ]
+      },
+      "signal-emerald": {
+        "role": "secondary",
+        "displayName": "Settled Emerald",
+        "canonical": "#10B981",
+        "tonalRamp": [
+          "#133429",
+          "#11694C",
+          "#19956C",
+          "#21C58E",
+          "#3FDFAA",
+          "#73E8C1",
+          "#A8F0D8",
+          "#E1F4EE"
+        ]
+      },
+      "signal-amber": {
+        "role": "secondary",
+        "displayName": "Pending Amber",
+        "canonical": "#F59E0B",
+        "tonalRamp": [
+          "#362812",
+          "#6D490D",
+          "#9B6813",
+          "#CD8A19",
+          "#E7A537",
+          "#EDBE6E",
+          "#F4D6A4",
+          "#F5EDE0"
+        ]
+      },
+      "signal-crimson": {
+        "role": "secondary",
+        "displayName": "Fault Crimson",
+        "canonical": "#EF4444",
+        "tonalRamp": [
+          "#341313",
+          "#691111",
+          "#951919",
+          "#C52121",
+          "#DF3E3E",
+          "#E87373",
+          "#F1A7A7",
+          "#F4E1E1"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "App title in the top bar. The largest type in the product."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Card and section headings in sentence case."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Drawer and panel headers, uppercase mono."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Rupee totals, plates, countdowns. Always tabular."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Readbacks, explanations, help text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, telemetry strips, chips, step tags."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card lip",
+        "value": "0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.03)",
+        "purpose": "Standard ticket card. Reads as a paper edge catching light."
+      },
+      {
+        "name": "active bay glow",
+        "value": "0 0 0 1px rgba(255, 107, 0, 0.35), 0 0 18px rgba(255, 107, 0, 0.18)",
+        "purpose": "The selected bay and the armed voice bar. The only glow in the product."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ring-pulse",
+        "value": "ringPulse 2.2s ease-in-out infinite",
+        "purpose": "1.2s silence commit countdown on the armed voice bar."
+      },
+      {
+        "name": "stamp-lock",
+        "value": "stampLock 0.22s ease-out forwards",
+        "purpose": "Status stamp landing after a commit."
+      },
+      {
+        "name": "state-transition",
+        "value": "background-color 150ms ease, color 150ms ease",
+        "purpose": "All hover and state colour changes."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "shell",
+        "value": "1440px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Action Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single armed action in a view: Log in the voice bar, Send Report and Bill in the receipt drawer.",
+      "html": "<button class=\"ds-btn-primary\">LOG</button>",
+      "css": ".ds-btn-primary{background:#FF6B00;color:#0B0C0E;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;font-weight:700;line-height:18px;letter-spacing:.05em;text-transform:uppercase;border:1px solid #FF6B00;border-radius:2px;padding:8px 16px;cursor:pointer;transition:background-color 150ms ease}.ds-btn-primary:hover{background:rgba(255,107,0,.9)}.ds-btn-primary:focus-visible{outline:1px solid #FF6B00;outline-offset:2px}.ds-btn-primary:active{background:#E55F00}.ds-btn-primary:disabled{opacity:.35;cursor:not-allowed}"
+    },
+    {
+      "name": "Ghost Utility Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary controls that must never compete with orange: Test Noise, Edit Last, Close.",
+      "html": "<button class=\"ds-btn-ghost\">EDIT LAST</button>",
+      "css": ".ds-btn-ghost{background:#0B0C0E;color:#9BA3B0;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;font-weight:600;line-height:14px;letter-spacing:.08em;text-transform:uppercase;border:1px solid #1C2027;border-radius:2px;padding:4px 10px;cursor:pointer;transition:background-color 150ms ease,color 150ms ease}.ds-btn-ghost:hover{background:#181C23;color:#F4F1EA}.ds-btn-ghost:focus-visible{outline:1px solid rgba(255,107,0,.4);outline-offset:2px}"
+    },
+    {
+      "name": "Voice Bar",
+      "kind": "input",
+      "refersTo": "input-voice-bar",
+      "description": "The permanently armed dictation field with the silence countdown ring and a live count badge.",
+      "html": "<div class=\"ds-voicebar\"><span class=\"ds-voicebar-ring\"></span><input class=\"ds-voicebar-input\" placeholder=\"Bolke batao: 4821 mein carburettor jam tha\" /><span class=\"ds-voicebar-count\">1.2s</span><button class=\"ds-btn-primary\">LOG</button></div>",
+      "css": ".ds-voicebar{display:flex;align-items:center;gap:8px;background:#13161B;border:1px solid #1C2027;border-radius:3px;padding:16px;position:relative}.ds-voicebar:focus-within{border-color:rgba(255,107,0,.4)}.ds-voicebar-input:focus-visible{outline:1px solid rgba(255,107,0,.4);outline-offset:2px}.ds-voicebar-ring{position:absolute;inset:0;border-radius:3px;pointer-events:none;box-shadow:0 0 0 0 rgba(255,107,0,.45)}.ds-voicebar-input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:#F4F1EA;font-family:ui-sans-serif,system-ui,Segoe UI,sans-serif;font-size:16px;line-height:24px}.ds-voicebar-input::placeholder{color:#646D7C}.ds-voicebar-count{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;font-weight:600;letter-spacing:.08em;color:#FF6B00;background:rgba(255,107,0,.14);border:1px solid rgba(255,107,0,.4);border-radius:2px;padding:2px 6px;font-variant-numeric:tabular-nums}.ds-btn-primary{background:#FF6B00;color:#0B0C0E;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;font-weight:700;line-height:18px;letter-spacing:.05em;text-transform:uppercase;border:1px solid #FF6B00;border-radius:2px;padding:8px 16px;cursor:pointer;transition:background-color 150ms ease}.ds-btn-primary:hover{background:rgba(255,107,0,.9)}.ds-btn-primary:focus-visible{outline:1px solid #FF6B00;outline-offset:2px}"
+    },
+    {
+      "name": "Ticket Card",
+      "kind": "card",
+      "refersTo": "card-ticket",
+      "description": "Every panel in the bento board: a paper ticket with a hairline seam and the card lip.",
+      "html": "<section class=\"ds-card\"><h3 class=\"ds-card-title\">TODAY’S DIAGNOSTIC SHEET</h3><p class=\"ds-card-body\">Carburettor jam tha, clean kiya. Rear brake shoe 280 rupaye.</p><div class=\"ds-card-total\">Rs 1240.00</div></section>",
+      "css": ".ds-card{background:rgba(19,22,27,.95);border:1px solid #1C2027;border-radius:3px;padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.03)}.ds-card-title{margin:0 0 8px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;font-weight:700;line-height:18px;letter-spacing:.05em;text-transform:uppercase;color:#F4F1EA}.ds-card-body{margin:0;font-family:ui-sans-serif,system-ui,Segoe UI,sans-serif;font-size:16px;line-height:24px;color:#9BA3B0}.ds-card-total{margin-top:10px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px;font-weight:800;line-height:20px;letter-spacing:-.7px;color:#FF6B00;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "chip-status",
+      "description": "Semantic status at label size. The hue is the meaning, never decoration.",
+      "html": "<span class=\"ds-chip\">SETTLED</span> <span class=\"ds-chip ds-chip-amber\">PENDING PRICE</span> <span class=\"ds-chip ds-chip-crimson\">REJECTED</span>",
+      "css": ".ds-chip{display:inline-block;background:rgba(16,185,129,.14);color:#10B981;border:1px solid rgba(16,185,129,.3);border-radius:2px;padding:2px 6px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;font-weight:600;line-height:14px;letter-spacing:.08em;text-transform:uppercase}.ds-chip-amber{background:rgba(245,158,11,.14);color:#F59E0B;border-color:rgba(245,158,11,.3)}.ds-chip-crimson{background:rgba(239,68,68,.14);color:#EF4444;border-color:rgba(239,68,68,.3)}"
+    },
+    {
+      "name": "RTO Plate Badge",
+      "kind": "custom",
+      "refersTo": "plate-badge",
+      "description": "The vehicle registration as a pressed ivory number plate, the system's one borrowed silhouette.",
+      "html": "<span class=\"ds-plate\">KL-07-CD-4821</span>",
+      "css": ".ds-plate{display:inline-block;background:#F4F1EA;color:#0B0C0E;border:1px solid #D8D3C7;border-radius:2px;padding:2px 8px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;font-weight:700;line-height:18px;letter-spacing:.08em;text-transform:uppercase;box-shadow:inset 0 -1px 0 rgba(11,12,14,.18)}"
+    },
+    {
+      "name": "Hands-Free Deck Card",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "One of six sample utterances, tappable as a deck of 2px tiles with a step tag.",
+      "html": "<button class=\"ds-deck\"><span class=\"ds-deck-tag\">STEP 2</span><span class=\"ds-deck-label\">Brake Shoe, Oil &amp; Chain Warning</span></button>",
+      "css": ".ds-deck{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;background:#0B0C0E;border:1px solid #1C2027;border-radius:2px;padding:10px;cursor:pointer;transition:background-color 150ms ease,border-color 150ms ease}.ds-deck:hover{background:#181C23;border-color:#646D7C}.ds-deck:focus-visible{outline:1px solid rgba(255,107,0,.4);outline-offset:2px}.ds-deck-tag{background:rgba(255,107,0,.14);color:#FF6B00;border:1px solid rgba(255,107,0,.3);border-radius:2px;padding:2px 6px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}.ds-deck-label{font-family:ui-sans-serif,system-ui,Segoe UI,sans-serif;font-size:14px;line-height:20px;color:#F4F1EA}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Job Card Bench",
+    "overview": "AUTTO looks like the clipboard that hangs on a workshop wall: a dense paper job ticket, stamped by hand, pinned to a dark steel bench. It is not a dashboard that happens to be dark, it is a document that happens to be software. Density is the point, hierarchy comes from type case, hairline borders and one saturated accent, and colour appears only because it means something.",
+    "keyCharacteristics": [
+      "Job-ticket density: 10px to 16px type scale, 4px spacing rhythm, hairline 1px seams.",
+      "Two typefaces with strict jobs: sans for prose, monospace for anything numeric.",
+      "One accent plus a four-colour semantic signal set. Colour is data, not decoration.",
+      "Flat at rest: depth from tonal layering and a single inset lip, not drop shadows.",
+      "Physical artefacts as components: RTO plates, stamped chips, receipt drawers."
+    ],
+    "rules": [
+      {
+        "name": "The Bench Rule",
+        "body": "Signal Orange covers at most one primary action per view, plus the active bay. It never becomes a background wash, a gradient, or a second button colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Colour Means Something Rule",
+        "body": "A signal hue is chosen by meaning, not by section index. Emerald never decorates; amber never celebrates.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Money Rule",
+        "body": "Every rupee figure, quantity and plate uses font-mono tabular-nums. Proportional digits on a changing total are a defect.",
+        "section": "typography"
+      },
+      {
+        "name": "The Stencilled Label Rule",
+        "body": "Labels are uppercase mono at 10px with 0.08em tracking. A label in sentence-case sans is no longer a label.",
+        "section": "typography"
+      },
+      {
+        "name": "The Paper Edge Rule",
+        "body": "Nothing floats. A surface is separated by a 1px hairline and one tone step, and the card lip is the most shadow any element may carry at rest.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Two-Millimetre Rule",
+        "body": "Radius never exceeds 3px. If a component feels too sharp, the fix is a border or a tone shift, never a rounder corner.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do set every number that can change in font-mono tabular-nums, and give money the data size (14px, 800).",
+      "Do separate surfaces with a 1px #1C2027 hairline plus one tone step, and keep radius at 2px or 3px.",
+      "Do keep labels uppercase mono at 10px with 0.08em tracking, and let body copy stay at 16px.",
+      "Do use one primary orange action per view and reserve the orange glow for the single active bay.",
+      "Do carry physical artefacts: plate badges for registrations, stamped chips for status, drawers for receipts."
+    ],
+    "donts": [
+      "Don't use pure white text, gradients, glassmorphism, or a coloured card background.",
+      "Don't exceed 3px radius, and don't introduce pill buttons or capsule chips.",
+      "Don't add a third typeface, a webfont, or an icon library; icons are bespoke 24x24 SVGs at 1.75 stroke.",
+      "Don't use emerald, amber or crimson decoratively, and don't stack more than one status hue in a single component.",
+      "Don't add shadows beyond the card lip and the active-bay glow, and never float a modal on a drop shadow."
+    ]
+  }
+}
