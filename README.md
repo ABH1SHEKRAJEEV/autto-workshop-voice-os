@@ -11,7 +11,7 @@ Walk into any neighbourhood two-wheeler or auto-rickshaw workshop in India and y
 Wearing a Bluetooth neckband, the mechanic speaks naturally in Hinglish while working. AUTTO turns that speech into structured workshop records:
 
 1. **Vehicle check-in and spoken history recall.** "Gaadi KL-07-4821, customer number 98470-12345". AUTTO normalizes the plate, indexes the 4-digit short code and speaks back what failed last visit.
-2. **Mid-repair diagnosis and part logging.** "4821 mein carburettor jam tha, clean kiya, rear brake shoe 280 rupaye, do spark plug 180 rupaye aur mobil oil 420 daala". The 1.2s silence bar commits with no Enter key, resolves Hinglish slang across 26 SKUs and 160+ aliases, and computes exact GST totals in deterministic TypeScript.
+2. **Mid-repair diagnosis and part logging.** "4821 mein carburettor jam tha, clean kiya, rear brake shoe 280 rupaye, do spark plug 180 rupaye aur mobil oil 420 daala". The 2.8s silence bar commits with no Enter key, resolves Hinglish slang across 26 SKUs and 160+ aliases, and computes exact GST totals in deterministic TypeScript.
 3. **WhatsApp report, bill and UPI settlement.** "4821 ka report aur bill WhatsApp karo, 600 UPI aaya baaki udhaar". AUTTO archives the job into the vehicle history, updates cumulative udhaar, opens the customer receipt drawer with a wa.me link and a server-locked NPCI UPI QR.
 
 ## 3. One-Command Docker Quickstart
@@ -36,7 +36,7 @@ No `.env` file, no API key, no manual step. The app boots and works end to end o
 
 Wispr Flow has no public API. It types into whatever field holds focus, so AUTTO integrates at the dictation contract rather than pretending to have a vendor SDK.
 
-- **Permanently armed bar.** The voice bar self-focuses, and 1.2s of silence commits the command with no keyboard press.
+- **Permanently armed bar.** The voice bar self-focuses, and 2.8s of silence commits the command with no keyboard press. Typed text waits for Enter, so reading what you typed can never submit it.
 - **Measured, not claimed.** The console counts physical keydowns and insertion deltas. A finished utterance that lands with 0 or 1 keystrokes and 8+ characters in one burst is labelled `OS_DICTATION_BURST`; typed text is labelled `MANUAL_TYPED`. Each command prints `Source: ... | keystrokes | burst chars | words | latency`, so anyone can verify the claim in the UI or DevTools.
 - **Vocabulary pack.** `wispr-flow-dictionary.csv` is import-ready for Flow Dictionary (headerless desktop bulk import, 19 `misspelling,correction` rows plus 3 single-column vocabulary entries, every row within Flow's 60-character first-column limit). It covers the 22 Hinglish workshop terms and the seeded RTO plates.
 - **Snippets pack.** `wispr-flow-snippets.json` is import-ready for Flow Snippets (a JSON array of `name` and `text` objects only), turning four short triggers into full job-card sentences.

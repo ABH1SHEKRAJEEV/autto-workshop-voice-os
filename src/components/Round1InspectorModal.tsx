@@ -221,7 +221,7 @@ export function Round1InspectorModal({
                     Hands-Free Commit
                   </span>
                   <strong className="text-sm text-signal-emerald">
-                    1.2s Auto-Commit
+                    2.8s Auto-Commit
                   </strong>
                 </div>
                 <div className="p-3 rounded-[2px] bg-pit-black border border-pit-line">
@@ -254,7 +254,7 @@ export function Round1InspectorModal({
                 <p className="text-ticket-ivory font-sans text-xs leading-relaxed">
                   Wispr Flow has no public API. It types into whatever field holds
                   focus, so AUTTO integrates at the dictation contract: the voice bar
-                  stays focused and the 1.2s silence ring submits with no Enter key.
+                  stays focused and the 2.8s silence ring submits with no Enter key. The Round 1 spec asked for 1.2s; real use cut people off mid-thought, so the shipped default is longer.
                   Instead of a hardcoded badge, the console measures the input itself.
                 </p>
                 <ul className="list-disc list-inside space-y-1 text-ticket-ivory font-sans text-xs">

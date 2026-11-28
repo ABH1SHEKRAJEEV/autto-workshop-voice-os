@@ -4,7 +4,7 @@
 
 - **System Design & Product Direction:** Conceived and directed by the solo participant for the Scaler x Wispr Flow Hackathon (Track 4: Small Business).
 - **AI Assistance During Build:** Used AI coding and review workflows for ideation stress-testing, threat modeling, deterministic state-machine architecture, custom SVG icon authoring, and TypeScript/Next.js implementation.
-- **Core Sponsor Technology:** Built around **Wispr Flow Pro** as the primary hands-free dictation layer. Flow exposes no public API, so the integration is the focused voice bar plus a 1.2s silence commit, an import-ready dictionary and snippets pack, and a Command Mode edit path.
+- **Core Sponsor Technology:** Built around **Wispr Flow Pro** as the primary hands-free dictation layer. Flow exposes no public API, so the integration is the focused voice bar plus a 2.8s silence commit, an import-ready dictionary and snippets pack, and a Command Mode edit path.
 
 ## 2. Verifiable Dictation Telemetry vs. Claimed Voice Input
 

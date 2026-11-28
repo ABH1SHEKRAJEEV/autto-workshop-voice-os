@@ -76,7 +76,7 @@
   function pulseStrap() {
     if (!strap || REDUCED) return;
     strap.classList.add("is-hot");
-    if (strapState) strapState.textContent = "listening · commits on 1.2s silence";
+    if (strapState) strapState.textContent = "listening · commits on 2.8s silence";
     let step = 0;
     const interval = setInterval(() => {
       paintBars(true);
@@ -85,7 +85,7 @@
         clearInterval(interval);
         strap.classList.remove("is-hot");
         restBars();
-        if (strapState) strapState.textContent = "armed · commits on 1.2s silence";
+        if (strapState) strapState.textContent = "armed · commits on 2.8s silence";
       }
     }, 120);
   }

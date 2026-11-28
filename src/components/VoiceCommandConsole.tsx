@@ -86,7 +86,10 @@ const HANDS_FREE_VOICE_DECK: QuickVoiceSample[] = [
   }
 ];
 
-const AUTO_COMMIT_SILENCE_MS = 1200;
+// A pause is not a decision. 1.2s cut people off mid-thought, so the bar waits
+// long enough for a mechanic to think, and typed text never auto-fires at all.
+const AUTO_COMMIT_SILENCE_MS = 2800;
+const MIC_RESTART_DELAY_MS = 350;
 
 /*
  * Minimal local typings for the Web Speech API. Chrome and Edge expose it under
@@ -170,6 +173,9 @@ export function VoiceCommandConsole({
   const keystrokeCountRef = useRef(0);
   const previousLengthRef = useRef(0);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  // True while the user wants the mic session alive, so a natural pause or a
+  // no-speech event restarts recognition instead of silently ending it.
+  const micSessionRef = useRef(false);
   const detectionRef = useRef<{
     source: InputSourceType;
     evidence: InputEvidence;
@@ -214,7 +220,7 @@ export function VoiceCommandConsole({
     const recognition = new RecognitionCtor();
     recognition.lang = "en-IN";
     recognition.interimResults = true;
-    recognition.continuous = false;
+    recognition.continuous = true;
 
     recognition.onresult = (event: SpeechResultEventLike) => {
       let transcript = "";
@@ -239,8 +245,30 @@ export function VoiceCommandConsole({
       setPendingEvidence(detectionRef.current.evidence);
       setInputText(cleanTranscript);
     };
-    recognition.onerror = () => setIsListeningMic(false);
-    recognition.onend = () => setIsListeningMic(false);
+    recognition.onerror = (event: { error?: string }) => {
+      // A missing permission is a real stop. Anything else (no-speech, aborted,
+      // network hiccup) should keep the session alive instead of dropping it.
+      if (event && event.error === "not-allowed") {
+        micSessionRef.current = false;
+        setIsListeningMic(false);
+      }
+    };
+    recognition.onend = () => {
+      if (!micSessionRef.current) {
+        setIsListeningMic(false);
+        return;
+      }
+      // Chrome ends a recognition pass at the first natural pause. Restart it so
+      // thinking for a moment never costs the user their session.
+      window.setTimeout(() => {
+        if (!micSessionRef.current) return;
+        try {
+          recognition.start();
+        } catch {
+          /* already started or disposed */
+        }
+      }, MIC_RESTART_DELAY_MS);
+    };
 
     recognitionRef.current = recognition;
 
@@ -256,13 +284,21 @@ export function VoiceCommandConsole({
   // Echo-Guard (PAT-04): the mic must never hear our own spoken readback.
   useEffect(() => {
     if (isSpeakingReadback && isListeningMic) {
+      micSessionRef.current = false;
       recognitionRef.current?.stop();
       setIsListeningMic(false);
     }
   }, [isSpeakingReadback, isListeningMic]);
 
-  // Hands-free 1.2s silence auto-commit with Echo-Guard lock (PAT-01, PAT-04)
+  // Hands-free silence auto-commit with Echo-Guard lock (PAT-01, PAT-04).
+  // Typed text is excluded: someone reading what they typed should never have it
+  // submitted out from under them. Enter commits typed input.
   useEffect(() => {
+    const typedByHand = detectionRef.current.source === "MANUAL_TYPED";
+    if (typedByHand) {
+      setCountdownPercent(0);
+      return;
+    }
     if (commitTimerRef.current) clearTimeout(commitTimerRef.current);
     if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
 
@@ -423,14 +459,19 @@ export function VoiceCommandConsole({
     const recognition = recognitionRef.current;
     if (!recognition || isSpeakingReadback) return;
     if (isListeningMic) {
+      // An explicit stop ends the session for good; just calling stop() would
+      // look like a natural pause and the restart loop would bring it back.
+      micSessionRef.current = false;
       recognition.stop();
       setIsListeningMic(false);
       return;
     }
     try {
+      micSessionRef.current = true;
       recognition.start();
       setIsListeningMic(true);
     } catch {
+      micSessionRef.current = false;
       setIsListeningMic(false);
     }
   };
@@ -487,7 +528,7 @@ export function VoiceCommandConsole({
                 ? "bg-pit-elevated text-signal-emerald border-signal-emerald/35"
                 : "bg-pit-black text-ticket-grey border-pit-line"
             }`}
-            title="Automatically logs your spoken sentence after 1.2 seconds of silence with no Enter key required"
+            title="Logs your spoken sentence after 2.8 seconds of silence. Typed text waits for Enter."
           >
             Hands-Free Send: {autoCommitEnabled ? "Auto" : "Manual"}
           </button>
