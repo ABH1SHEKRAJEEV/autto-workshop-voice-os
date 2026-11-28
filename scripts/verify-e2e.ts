@@ -121,8 +121,12 @@ function runEndToEndAuditSuite(): void {
   // Rs 1240, then undo of 420 -> 390 lands on Rs 1210, then Rs 600 paid leaves
   // Rs 610 udhaar on top of the seeded Rs 200 = Rs 810.
   const specDb = createSeedDatabaseState();
-  const specVehicle = findVehicleBySpokenIdentifier(specDb, "4821")!;
-  const specJob = specDb.jobCards[specVehicle.activeJobCardId!];
+  const specVehicle = findVehicleBySpokenIdentifier(specDb, "4821");
+  assert.ok(specVehicle, "Seeded vehicle 4821 must resolve by short code");
+  const specJobId = specVehicle.activeJobCardId;
+  assert.ok(specJobId, "Seeded vehicle 4821 must have an active job card");
+  const specJob = specDb.jobCards[specJobId];
+  assert.ok(specJob, "Active job card must exist in the seeded database");
   const specUtterance =
     "4821 mein carburettor jam tha, clean kiya, rear brake shoe 280 rupaye, " +
     "do spark plug 180 rupaye aur mobil oil 420 daala, agli baar chain sprocket badalna padega";
