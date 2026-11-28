@@ -207,7 +207,7 @@ export interface SpokenFeedbackEnvelope {
 export interface VoiceTelemetryEnvelope {
   rawUtterance: string;
   parsedCommand: ParsedVoiceCommand;
-  engineUsed: "GEMINI_STRUCTURED_NLU" | "DETERMINISTIC_HINGLISH_ENGINE";
+  engineUsed: NluEngine;
   latencyMs: number;
   inputSource: InputSourceType;
   inputEvidence?: InputEvidence;
@@ -234,8 +234,14 @@ export type VoiceCommandApiResponse =
     }
   | { ok: false; error: string };
 
+export type NluEngine =
+  | "GEMINI_STRUCTURED_NLU"
+  | "GROQ_STRUCTURED_NLU"
+  | "DETERMINISTIC_HINGLISH_ENGINE";
+
 export interface RuntimeCapabilities {
   hasGeminiKey: boolean;
+  hasGroqKey: boolean;
   hasTwilioConfig: boolean;
   modeLabel: string;
   merchantVpa: string;

@@ -166,6 +166,12 @@ export function VoiceCommandConsole({
   const [isEditingLast, setIsEditingLast] = useState(false);
   const [isListeningMic, setIsListeningMic] = useState(false);
   const [micSupported, setMicSupported] = useState(false);
+  // Wake word, deck and tools are opt-in so a first-timer sees one primary action.
+  const [wakeEnabled, setWakeEnabled] = useState(false);
+  const [wakeSupported, setWakeSupported] = useState(false);
+  const [showDeck, setShowDeck] = useState(false);
+  const [showTools, setShowTools] = useState(false);
+  const [showTelemetry, setShowTelemetry] = useState(false);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const commitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -176,6 +182,9 @@ export function VoiceCommandConsole({
   // True while the user wants the mic session alive, so a natural pause or a
   // no-speech event restarts recognition instead of silently ending it.
   const micSessionRef = useRef(false);
+  const wakeRecognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const wakeEnabledRef = useRef(false);
+  const lastWakeAtRef = useRef(0);
   const detectionRef = useRef<{
     source: InputSourceType;
     evidence: InputEvidence;
@@ -217,6 +226,7 @@ export function VoiceCommandConsole({
     }
 
     setMicSupported(true);
+    setWakeSupported(true);
     const recognition = new RecognitionCtor();
     recognition.lang = "en-IN";
     recognition.interimResults = true;
@@ -289,6 +299,94 @@ export function VoiceCommandConsole({
       setIsListeningMic(false);
     }
   }, [isSpeakingReadback, isListeningMic]);
+
+  // Wake word: "hey otto" / "otto" / "autto". A separate passive recognizer, so
+  // the mechanic never touches glass. Deliberately not bare "auto": that word is
+  // spoken constantly in a garage (auto-rickshaw), and this page has to stay
+  // trustworthy in a noisy bay.
+  const startListeningSession = () => {
+    const recognition = recognitionRef.current;
+    if (!recognition || isSpeakingReadback) return;
+    if (!micSessionRef.current) {
+      try {
+        micSessionRef.current = true;
+        recognition.start();
+        setIsListeningMic(true);
+      } catch {
+        micSessionRef.current = false;
+      }
+    }
+    inputRef.current?.focus();
+  };
+
+  useEffect(() => {
+    wakeEnabledRef.current = wakeEnabled;
+  }, [wakeEnabled]);
+
+  useEffect(() => {
+    if (!wakeSupported) return;
+    const speechWindow = window as unknown as {
+      SpeechRecognition?: SpeechRecognitionConstructorLike;
+      webkitSpeechRecognition?: SpeechRecognitionConstructorLike;
+    };
+    const Ctor =
+      speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
+    if (!Ctor) return;
+
+    if (!wakeEnabled || isSpeakingReadback || isProcessingCommand || isModalOpen) {
+      wakeRecognitionRef.current?.abort?.();
+      wakeRecognitionRef.current = null;
+      return;
+    }
+
+    const wake = new Ctor();
+    wake.lang = "en-IN";
+    wake.interimResults = true;
+    wake.continuous = true;
+
+    const handlePass = (event: SpeechResultEventLike) => {
+      let heard = "";
+      for (let i = 0; i < event.results.length; i += 1) {
+        heard += event.results[i][0].transcript;
+      }
+      const text = heard.toLowerCase();
+      if (!/(^|[^a-z])(hey\s+)?(otto|autto)([^a-z]|$)/.test(text)) return;
+      if (Date.now() - lastWakeAtRef.current < 1500) return;
+      lastWakeAtRef.current = Date.now();
+      startListeningSession();
+    };
+
+    wake.onresult = handlePass;
+    wake.onend = () => {
+      if (!wakeEnabledRef.current) return;
+      window.setTimeout(() => {
+        if (!wakeEnabledRef.current) return;
+        try {
+          wake.start();
+        } catch {
+          /* disposed or already running */
+        }
+      }, 400);
+    };
+
+    try {
+      wake.start();
+    } catch {
+      /* permission not granted yet */
+    }
+    wakeRecognitionRef.current = wake;
+
+    return () => {
+      wake.onresult = null;
+      wake.onend = null;
+      try {
+        wake.abort();
+      } catch {
+        /* already stopped */
+      }
+      wakeRecognitionRef.current = null;
+    };
+  }, [wakeEnabled, wakeSupported, isSpeakingReadback, isProcessingCommand, isModalOpen]);
 
   // Hands-free silence auto-commit with Echo-Guard lock (PAT-01, PAT-04).
   // Typed text is excluded: someone reading what they typed should never have it
@@ -535,6 +633,17 @@ export function VoiceCommandConsole({
 
           <button
             type="button"
+            onClick={() => setShowTools((prev) => !prev)}
+            aria-expanded={showTools}
+            className="px-2.5 py-1 rounded-[2px] text-xs font-mono text-ticket-grey hover:text-ticket-ivory bg-pit-black hover:bg-pit-elevated border border-pit-line transition-colors"
+            title="Test noise, architecture notes"
+          >
+            {showTools ? "tools -" : "tools +"}
+          </button>
+
+          {showTools && (
+          <button
+            type="button"
             onClick={handleTestNoise}
             disabled={isProcessingCommand || isSpeakingReadback}
             className="px-2.5 py-1 rounded-[2px] text-xs font-mono text-ticket-grey hover:text-signal-amber bg-pit-black hover:bg-pit-elevated border border-pit-line disabled:opacity-40 transition-colors"
@@ -542,7 +651,9 @@ export function VoiceCommandConsole({
           >
             Test Noise
           </button>
+          )}
 
+          {showTools && (
           <button
             type="button"
             onClick={onOpenPromptInspector}
@@ -555,6 +666,7 @@ export function VoiceCommandConsole({
               {latestTelemetry ? ` (${latestTelemetry.latencyMs}ms)` : ""}
             </span>
           </button>
+          )}
         </div>
       </div>
 
@@ -627,6 +739,25 @@ export function VoiceCommandConsole({
 
           <button
             type="button"
+            onClick={() => setWakeEnabled((prev) => !prev)}
+            disabled={!wakeSupported || isSpeakingReadback}
+            aria-pressed={wakeEnabled}
+            title={
+              wakeSupported
+                ? "Say 'hey otto' or 'otto' to start listening without touching the screen. Uses the browser speech service."
+                : "Wake word needs Chrome or Edge speech recognition"
+            }
+            className={`shrink-0 px-2.5 py-2 rounded-[2px] text-xs font-mono border transition-colors disabled:opacity-35 disabled:cursor-not-allowed ${
+              wakeEnabled
+                ? "bg-signal-emeraldDim text-signal-emerald border-signal-emerald/40"
+                : "bg-pit-black text-ticket-grey hover:text-ticket-ivory hover:bg-pit-elevated border-pit-line"
+            }`}
+          >
+            {wakeEnabled ? "otto: on" : "otto: off"}
+          </button>
+
+          <button
+            type="button"
             onClick={handleToggleMic}
             disabled={!micSupported || isSpeakingReadback}
             title={
@@ -657,7 +788,19 @@ export function VoiceCommandConsole({
       </form>
 
       {latestTelemetry && (
-        <p className="mt-2 px-1 text-[10px] font-mono text-ticket-grey tabular-nums">
+        <button
+          type="button"
+          onClick={() => setShowTelemetry((prev) => !prev)}
+          aria-expanded={showTelemetry}
+          className="mt-2 px-1 text-[10px] font-mono text-ticket-grey hover:text-ticket-ivory underline decoration-pit-line underline-offset-2"
+          title="Measured input evidence for the last command"
+        >
+          {showTelemetry ? "hide measurement" : "show measurement"}
+        </button>
+      )}
+
+      {latestTelemetry && showTelemetry && (
+        <p className="mt-1 px-1 text-[10px] font-mono text-ticket-grey tabular-nums">
           Source: {latestTelemetry.inputSource}
           {" | "}
           {(latestTelemetry.inputEvidence?.keystrokeCount ?? 0).toString()} keystrokes
@@ -742,10 +885,19 @@ export function VoiceCommandConsole({
       <div className="mt-3 pt-3 border-t border-pit-line">
         <div className="flex items-center justify-between mb-2">
           <span className="text-[11px] font-mono uppercase tracking-wider text-ticket-grey">
-            Try Saying Hands-Free (or tap to test)
+            Try saying hands-free
           </span>
+          <button
+            type="button"
+            onClick={() => setShowDeck((prev) => !prev)}
+            aria-expanded={showDeck}
+            className="px-2 py-0.5 rounded-[2px] text-[10px] font-mono text-ticket-grey hover:text-ticket-ivory bg-pit-black hover:bg-pit-elevated border border-pit-line transition-colors"
+          >
+            {showDeck ? "hide 6 examples" : "show 6 examples"}
+          </button>
         </div>
 
+        {showDeck && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
           {HANDS_FREE_VOICE_DECK.map((sample) => {
             // Deck cards are actions, so they stay neutral. The Bench Rule keeps
@@ -789,6 +941,7 @@ export function VoiceCommandConsole({
             );
           })}
         </div>
+        )}
       </div>
     </section>
   );

@@ -36,6 +36,7 @@ No `.env` file, no API key, no manual step. The app boots and works end to end o
 
 Wispr Flow has no public API. It types into whatever field holds focus, so AUTTO integrates at the dictation contract rather than pretending to have a vendor SDK.
 
+- **Wake word.** Say `hey otto` or `otto` and the bar starts listening with no screen touch, then hands off to the 2.8s silence commit. The passive listener is opt-in per session, uses the browser speech service, and stops during spoken readback.
 - **Permanently armed bar.** The voice bar self-focuses, and 2.8s of silence commits the command with no keyboard press. Typed text waits for Enter, so reading what you typed can never submit it.
 - **Measured, not claimed.** The console counts physical keydowns and insertion deltas. A finished utterance that lands with 0 or 1 keystrokes and 8+ characters in one burst is labelled `OS_DICTATION_BURST`; typed text is labelled `MANUAL_TYPED`. Each command prints `Source: ... | keystrokes | burst chars | words | latency`, so anyone can verify the claim in the UI or DevTools.
 - **Vocabulary pack.** `wispr-flow-dictionary.csv` is import-ready for Flow Dictionary (headerless desktop bulk import, 19 `misspelling,correction` rows plus 3 single-column vocabulary entries, every row within Flow's 60-character first-column limit). It covers the 22 Hinglish workshop terms and the seeded RTO plates.
@@ -51,7 +52,7 @@ Wispr Flow has no public API. It types into whatever field holds focus, so AUTTO
 4. Click `3. VOICE UNDO`, then `Edit Last` to show a Command Mode style correction. The oil drops 420 to 390, so the job total becomes **Rs 1210**.
 5. Click `4. WHATSAPP BILL`, then review the WhatsApp receipt drawer and UPI QR. Rs 600 collected leaves Rs 610 on this job, so `Shop Khata` shows **Rs 810** (610 new + 200 prior) with a UPI reminder link for the debtor.
 
-Failure recovery is demoable too: `Test Noise` rejects garage static with zero database writes, a malformed customer number is refused instead of overwriting a stored phone, and an unpriced custom job asks for the rupee amount.
+Failure recovery is demoable too: `Test Noise` (under `tools`) rejects garage static with zero database writes, a malformed customer number is refused instead of overwriting a stored phone, and an unpriced custom job asks for the rupee amount.
 
 ## 6. Verification
 

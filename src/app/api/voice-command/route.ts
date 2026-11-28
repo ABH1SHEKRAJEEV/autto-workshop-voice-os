@@ -24,6 +24,7 @@ import {
   InputEvidence,
   InputSourceType,
   JobCard,
+  NluEngine,
   ParsedVoiceCommand,
   SpokenFeedbackEnvelope,
   VehicleRecord,
@@ -72,7 +73,7 @@ function buildVoiceCommandResponse(params: {
   source: InputSourceType;
   utterance: string;
   parsed: ParsedVoiceCommand;
-  engineUsed: "GEMINI_STRUCTURED_NLU" | "DETERMINISTIC_HINGLISH_ENGINE";
+  engineUsed: NluEngine;
   latencyMs: number;
   spokenFeedback: SpokenFeedbackEnvelope;
   latestDispatch: WhatsAppDispatchRecord | null;

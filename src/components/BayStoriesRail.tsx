@@ -52,6 +52,7 @@ export function BayStoriesRail({
   onResetDemoSeed
 }: BayStoriesRailProps) {
   const [showQuickCheckIn, setShowQuickCheckIn] = useState(false);
+  const [showFloorTools, setShowFloorTools] = useState(false);
   const [plateInput, setPlateInput] = useState("");
   const [modelInput, setModelInput] = useState("");
   const [phoneInput, setPhoneInput] = useState("");
@@ -148,12 +149,25 @@ export function BayStoriesRail({
 
             <button
               type="button"
+              onClick={() => setShowFloorTools((prev) => !prev)}
+              aria-expanded={showFloorTools}
+              className="px-2.5 py-1.5 rounded-[2px] text-xs font-mono text-ticket-grey hover:text-ticket-ivory bg-pit-black hover:bg-pit-elevated border border-pit-line transition-colors"
+              title="Add a vehicle or reset the demo floor"
+            >
+              {showFloorTools ? "floor -" : "floor +"}
+            </button>
+
+            {showFloorTools && (
+            <button
+              type="button"
               onClick={() => setShowQuickCheckIn((prev) => !prev)}
               className="px-2.5 py-1.5 rounded-[2px] text-xs font-mono font-semibold bg-pit-elevated hover:bg-pit-muted text-ticket-ivory border border-pit-line transition-colors"
             >
               + New Vehicle
             </button>
+            )}
 
+            {showFloorTools && (
             <button
               type="button"
               disabled={isBusy}
@@ -164,6 +178,7 @@ export function BayStoriesRail({
               <ResetBayIcon size={13} />
               <span>Reset Floor</span>
             </button>
+            )}
           </div>
         </div>
 

@@ -2,6 +2,7 @@
 // Every claim here was verified by hand at least once; this file stops a future
 // edit from quietly breaking one of them.
 import assert from "assert";
+import { execSync } from "child_process";
 import fs from "fs";
 import path from "path";
 
@@ -63,12 +64,16 @@ check("Dependency set stays at the locked five", () => {
 });
 
 // 3. Zero-key boot: no .env committed, no NEXT_PUBLIC_ secret, placeholder-only example.
-check("No .env file in the working tree", () => {
-  const envFiles = fs
-    .readdirSync(ROOT)
-    .filter((n) => n === ".env" || n.startsWith(".env."))
-    .filter((n) => n !== ".env.example");
-  assert.deepStrictEqual(envFiles, [], `unexpected env files: ${envFiles.join(", ")}`);
+check("No env file is tracked by git", () => {
+  // A developer may keep a local .env.local with their own optional keys. What
+  // must never happen is a secret reaching the repository, so the check reads
+  // the index, not the working tree.
+  const tracked = execSync("git ls-files", { cwd: ROOT })
+    .toString()
+    .split(String.fromCharCode(10))
+    .filter(Boolean)
+    .filter((name) => name === ".env" || (name.startsWith(".env.") && name !== ".env.example"));
+  assert.deepStrictEqual(tracked, [], `env file tracked by git: ${tracked.join(", ")}`);
 });
 
 check(".env.example carries placeholders only", () => {

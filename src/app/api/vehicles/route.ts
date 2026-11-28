@@ -28,6 +28,13 @@ function readRuntimeCapabilities(): RuntimeCapabilities {
       geminiKey.length > 15
   );
 
+  const groqKey = process.env.GROQ_API_KEY;
+  const hasGroqKey = Boolean(
+    groqKey &&
+      groqKey !== "your_optional_groq_key_here" &&
+      groqKey.length > 20
+  );
+
   const hasTwilioConfig = Boolean(
     process.env.TWILIO_ACCOUNT_SID &&
       process.env.TWILIO_AUTH_TOKEN &&
@@ -37,9 +44,12 @@ function readRuntimeCapabilities(): RuntimeCapabilities {
 
   return {
     hasGeminiKey,
+    hasGroqKey,
     hasTwilioConfig,
     modeLabel: hasGeminiKey
       ? "Gemini NLU Live"
+      : hasGroqKey
+      ? "Groq configured (deterministic fallback)"
       : "Local Hinglish Engine (API Key Not Set)",
     merchantVpa: process.env.MERCHANT_UPI_VPA || "autocraftgarage@okaxis",
     merchantName:
