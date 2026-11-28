@@ -30,7 +30,7 @@ export function RtoNumberPlate({
       ? "h-7 text-[11px] pr-2.5"
       : "h-10 text-sm sm:text-base pr-3.5";
 
-  const indStripWidth = size === "sm" ? "w-5 text-[7px]" : "w-6 text-[8px]";
+  const indStripWidth = size === "sm" ? "w-5 text-[8px]" : "w-6 text-[8px]";
 
   return (
     <div

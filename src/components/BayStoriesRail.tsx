@@ -87,7 +87,7 @@ export function BayStoriesRail({
                 <h1 className="text-base font-bold tracking-tight text-ticket-ivory font-mono">
                   AUTTO
                 </h1>
-                <span className="px-1.5 py-0.5 rounded-[2px] text-[10px] font-mono uppercase bg-pit-black text-signal-orange border border-signal-orange/35">
+                <span className="px-1.5 py-0.5 rounded-[2px] text-[10px] font-mono uppercase bg-pit-black text-ticket-grey border border-pit-line">
                   Hands-Free Voice OS
                 </span>
                 <span
@@ -115,7 +115,7 @@ export function BayStoriesRail({
               title="Switch spoken confirmation voice between Hindi and English"
             >
               Voice:{" "}
-              <strong className="text-signal-orange">
+              <strong className="text-ticket-ivory">
                 {ttsLanguage === "HINDI" ? "Hindi" : "English"}
               </strong>
             </button>
@@ -242,7 +242,8 @@ export function BayStoriesRail({
         )}
 
         {/* Active Shop Floor Bay Rail with Embossed Indian HSRP Plates */}
-        <div className="pt-3 flex items-center gap-3 overflow-x-auto pb-1">
+        {/* Wraps below sm so bays never clip at phone width */}
+        <div className="pt-3 flex flex-wrap sm:flex-nowrap items-center gap-3 sm:overflow-x-auto pb-1">
           <div className="shrink-0 pr-3 border-r border-pit-line">
             <span className="block text-[10px] font-mono uppercase tracking-wider text-ticket-grey">
               Floor Bays
@@ -263,16 +264,16 @@ export function BayStoriesRail({
             const runningTotal = job?.grandTotalInr ?? 0;
 
             const bayCardClasses = isSelected
-              ? "border-2 border-signal-orange shadow-activeBay bg-pit-elevated"
+              ? "border border-signal-orange/70 shadow-activeBay bg-pit-elevated"
               : isCompleted
               ? "border border-signal-emerald/55 bg-pit-black hover:bg-pit-elevated"
-              : "border border-pit-line hover:border-signal-amber/60 bg-pit-black hover:bg-pit-elevated";
+              : "border border-pit-line hover:border-ticket-dim bg-pit-black hover:bg-pit-elevated";
 
             const ringClasses = isSelected
-              ? "border-2 border-signal-orange text-signal-orange animate-ringPulse"
+              ? "border-2 border-signal-orange text-signal-orange"
               : isCompleted
               ? "border-2 border-signal-emerald text-signal-emerald"
-              : "border-2 border-signal-amber text-signal-amber";
+              : "border-2 border-pit-muted text-ticket-grey";
 
             return (
               <button

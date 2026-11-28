@@ -11,7 +11,8 @@
     "verify:task1": "npx tsx scripts/verify-task1.ts",
     "verify:e2e": "npx tsx scripts/verify-e2e.ts",
     "verify:stress": "npx tsx scripts/argon-high-stress-test.ts",
-    "test:all": "npx tsx scripts/verify-task1.ts && npx tsx scripts/verify-e2e.ts && npx tsx scripts/argon-high-stress-test.ts"
+    "verify:guardrails": "npx tsx scripts/verify-guardrails.ts",
+    "test:all": "npx tsx scripts/verify-task1.ts && npx tsx scripts/verify-e2e.ts && npx tsx scripts/argon-high-stress-test.ts && npx tsx scripts/verify-guardrails.ts"
   },
   "dependencies": {
     "fuse.js": "^7.0.0",

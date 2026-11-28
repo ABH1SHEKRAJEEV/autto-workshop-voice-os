@@ -571,10 +571,10 @@ export function VoiceCommandConsole({
             onKeyDown={handleInputKeyDown}
             placeholder={
               isSpeakingReadback
-                ? "Speaking confirmation aloud... mic will resume right after."
-                : `Speak in Hinglish, Hindi, or English for ${activeShortCode} (e.g. "${activeShortCode} mein rear brake shoe 280 aur mobil oil 420 daala")...`
+                ? "Speaking confirmation aloud. Mic resumes right after."
+                : `Speak or dictate for ${activeShortCode}`
             }
-            className="w-full bg-transparent text-ticket-ivory placeholder-ticket-dim text-base font-sans focus:outline-none"
+            className="w-full bg-transparent text-ticket-ivory placeholder-ticket-grey text-base font-sans focus:outline-none"
             aria-label="Hands-Free Voice Dictation Stream"
           />
 
@@ -707,14 +707,10 @@ export function VoiceCommandConsole({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
           {HANDS_FREE_VOICE_DECK.map((sample) => {
+            // Deck cards are actions, so they stay neutral. The Bench Rule keeps
+            // signal orange for the armed bar and the active bay only.
             const badgeStyle =
-              sample.tone === "orange"
-                ? "text-signal-orange border-signal-orange/30 bg-signal-orangeDim"
-                : sample.tone === "emerald"
-                ? "text-signal-emerald border-signal-emerald/30 bg-signal-emeraldDim"
-                : sample.tone === "crimson"
-                ? "text-signal-crimson border-signal-crimson/30 bg-signal-crimsonDim"
-                : "text-signal-amber border-signal-amber/30 bg-signal-amberDim";
+              "text-ticket-grey border-pit-line bg-pit-black group-hover:text-ticket-ivory group-hover:border-ticket-dim";
 
             return (
               <button

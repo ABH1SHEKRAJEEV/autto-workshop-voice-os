@@ -32,3 +32,7 @@ next-env.d.ts
 # OS files
 .DS_Store
 Thumbs.db
+# Agent working memory
+.agent-wiki/
+.tmp-crit/
+.tmp-verify/

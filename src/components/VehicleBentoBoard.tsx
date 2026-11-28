@@ -86,7 +86,7 @@ export function VehicleBentoBoard({
                 <span>Settled &amp; Sent</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-mono uppercase bg-signal-amberDim text-signal-amber border border-signal-amber/40">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-mono uppercase bg-pit-black text-ticket-grey border border-pit-line">
                 <EngineBayIcon size={14} />
                 <span>On the Lift ({jobCard.completionPercent}%)</span>
               </span>
@@ -148,7 +148,7 @@ export function VehicleBentoBoard({
             className={`px-2 py-1 rounded-[2px] border ${
               isCompleted
                 ? "border-signal-emerald/45 bg-signal-emeraldDim text-signal-emerald font-bold"
-                : "border-signal-orange/40 bg-signal-orangeDim text-signal-orange"
+                : "border-signal-amber/40 bg-signal-amberDim text-signal-amber"
             }`}
           >
             5. {isCompleted ? "WhatsApp Sent" : "Ready to Bill"}
@@ -164,7 +164,7 @@ export function VehicleBentoBoard({
           <article className="bg-pit-slate/95 border border-pit-line rounded-[3px] p-4 shadow-card">
             <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-pit-line">
               <div className="flex items-center gap-2">
-                <HistoryClockIcon size={18} className="text-signal-orange" />
+                <HistoryClockIcon size={18} className="text-ticket-grey" />
                 <div>
                   <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-ticket-ivory">
                     Previous Visits · #{vehicle.shortCode}
@@ -181,7 +181,7 @@ export function VehicleBentoBoard({
                 onClick={() =>
                   onTriggerVoicePhrase(`Gaadi ${vehicle.shortCode} check karo`)
                 }
-                className="no-print inline-flex items-center gap-1 px-2 py-1 rounded-[2px] text-[11px] font-mono bg-pit-black hover:bg-pit-elevated text-signal-orange border border-signal-orange/35 transition-colors"
+                className="no-print inline-flex items-center gap-1 px-2 py-1 rounded-[2px] text-[11px] font-mono bg-pit-black hover:bg-pit-elevated text-ticket-grey hover:text-ticket-ivory border border-pit-line transition-colors"
               >
                 <SpeakerReadbackIcon size={12} />
                 <span>Read Aloud</span>
