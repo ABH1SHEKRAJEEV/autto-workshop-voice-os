@@ -22,7 +22,7 @@ docker compose up --build
 
 Open http://localhost:3000. Health probe: http://localhost:3000/api/health
 
-The container runs the Next.js standalone build as a non-root user (uid 1001) and writes its JSON database to `/tmp/.autto-data`, so the image stays read-only.
+The container runs the Next.js standalone build as a non-root user (uid 1001) and writes its JSON database to `/tmp/.autto-data`, so the image stays read-only. The image fetches nothing at build time: no Google Fonts, no CDN, no registry access beyond the base image and npm packages. A judge can build offline.
 
 ### Zero-Key Guarantee
 
@@ -70,12 +70,24 @@ Coverage includes RTO and phone fuzzing, spoken quantity extraction, cross-claus
 | `src/lib/billingEngine.ts` | GST inclusive splits, udhaar balances, voice undo (never touched by the LLM) |
 | `src/lib/upiGenerator.ts` | Server-locked NPCI UPI URI and deterministic 25x25 QR matrix |
 | `src/lib/db.ts` | JSON workshop database, seed floor, history recall briefing |
+| `src/lib/requestGuard.ts` | Rejects cross-site writes against the local APIs |
 | `src/app/api/voice-command/route.ts` | Voice action dispatch plus zero-write recovery paths |
 | `src/app/api/vehicles/route.ts` | Floor state plus `runtimeCapabilities` (booleans only, no secrets) |
 | `src/components/VoiceCommandConsole.tsx` | Armed voice bar, input provenance, browser mic, Command Mode entry |
 | `src/components/UdhaarLedgerDrawer.tsx` | Daily khata, debtor list, per-customer UPI reminders |
 
-## 8. Known Limitations
+## 8. Security Posture
+
+See [`SECURITY.md`](SECURITY.md) for the full threat model. In short:
+
+- `POST` requests whose `Origin` host differs from the request `Host` are rejected with 403, so a malicious page cannot drive the judge's local instance. Requests without `Origin` (curl, scripts, container health checks) still pass.
+- Production responses carry a Content-Security-Policy, `nosniff`, `X-Frame-Options: DENY` and a referrer policy. `X-Powered-By` is disabled.
+- The three mutating endpoints are unauthenticated by design for a judge demo. Do not expose the container to the public internet.
+- Dependencies: `next` 14.2.35 and `zod` 4.6.7 clear the critical Server Actions and Zod memory advisories. The remaining Next advisory targets the Image Optimizer, which is disabled (`images.unoptimized`) because AUTTO ships no remote images.
+
+Licensed under MIT. See [`LICENSE`](LICENSE).
+
+## 9. Known Limitations
 
 - Wispr Flow cannot be started by a web page. The human presses the Flow hotkey or the neckband button; everything after that is automatic.
 - Browser mic support depends on Chrome or Edge. Other browsers see the button disabled with an explanatory tooltip.

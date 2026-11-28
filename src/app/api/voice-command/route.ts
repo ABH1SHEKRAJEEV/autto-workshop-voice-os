@@ -16,6 +16,10 @@ import {
 } from "@/lib/billingEngine";
 import { buildLockedUpiPaymentPayload } from "@/lib/upiGenerator";
 import {
+  CROSS_SITE_REJECTION,
+  isTrustedBrowserRequest
+} from "@/lib/requestGuard";
+import {
   assertNever,
   InputEvidence,
   InputSourceType,
@@ -144,6 +148,10 @@ function resolveVehicleAndJobCard(
 export async function POST(
   req: NextRequest
 ): Promise<NextResponse<VoiceCommandApiResponse>> {
+  if (!isTrustedBrowserRequest(req)) {
+    return NextResponse.json(CROSS_SITE_REJECTION, { status: 403 });
+  }
+
   const clientIp =
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local-shop-bay";
 

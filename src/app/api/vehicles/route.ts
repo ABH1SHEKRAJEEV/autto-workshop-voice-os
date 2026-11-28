@@ -9,6 +9,10 @@ import {
 } from "@/lib/db";
 import { WORKSHOP_CATALOG } from "@/data/workshopCatalog";
 import {
+  CROSS_SITE_REJECTION,
+  isTrustedBrowserRequest
+} from "@/lib/requestGuard";
+import {
   assertNever,
   RuntimeCapabilities,
   VehiclesApiResponse
@@ -74,6 +78,10 @@ const VehicleActionSchema = z.discriminatedUnion("action", [
 export async function POST(
   req: NextRequest
 ): Promise<NextResponse<VehiclesApiResponse>> {
+  if (!isTrustedBrowserRequest(req)) {
+    return NextResponse.json(CROSS_SITE_REJECTION, { status: 403 });
+  }
+
   try {
     const body = await req.json();
     const payload = VehicleActionSchema.parse(body);

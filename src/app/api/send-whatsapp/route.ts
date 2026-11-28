@@ -5,6 +5,10 @@ import { settleJobCardAndArchiveHistory } from "@/lib/billingEngine";
 import { normalizeIndianPhoneE164 } from "@/lib/plateNormalizer";
 import { buildLockedUpiPaymentPayload } from "@/lib/upiGenerator";
 import {
+  CROSS_SITE_REJECTION,
+  isTrustedBrowserRequest
+} from "@/lib/requestGuard";
+import {
   SendWhatsAppApiResponse,
   WhatsAppDispatchRecord
 } from "@/types/autto";
@@ -38,6 +42,10 @@ const SendWhatsAppRequestSchema = z.object({
 export async function POST(
   req: NextRequest
 ): Promise<NextResponse<SendWhatsAppApiResponse>> {
+  if (!isTrustedBrowserRequest(req)) {
+    return NextResponse.json(CROSS_SITE_REJECTION, { status: 403 });
+  }
+
   const clientIp =
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local-shop-bay";
 

@@ -1,19 +1,9 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-jakarta"
-});
-
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-jetbrains"
-});
-
+// Fonts are system stacks on purpose: next/font/google downloads from
+// fonts.googleapis.com at build time, which breaks `docker compose up --build`
+// on a machine without egress. A judge must be able to build offline.
 export const metadata: Metadata = {
   title: "AUTTO | Hands-Free Workshop Job-Card & Vehicle History OS",
   description:
@@ -26,10 +16,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html
-      lang="en"
-      className={`${jakarta.variable} ${jetbrains.variable} dark`}
-    >
+    <html lang="en" className="dark">
       <body className="min-h-screen bg-pit-black text-ticket-ivory font-sans selection:bg-signal-orange selection:text-pit-black">
         {children}
       </body>

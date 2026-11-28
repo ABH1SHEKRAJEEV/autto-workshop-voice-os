@@ -33,8 +33,25 @@ const config: Config = {
         }
       },
       fontFamily: {
-        sans: ["var(--font-jakarta)", "system-ui", "sans-serif"],
-        mono: ["var(--font-jetbrains)", "ui-monospace", "SFMono-Regular", "monospace"]
+        sans: [
+          "ui-sans-serif",
+          "system-ui",
+          "-apple-system",
+          "Segoe UI",
+          "Roboto",
+          "Helvetica Neue",
+          "Arial",
+          "sans-serif"
+        ],
+        mono: [
+          "ui-monospace",
+          "SFMono-Regular",
+          "Cascadia Mono",
+          "JetBrains Mono",
+          "Consolas",
+          "Menlo",
+          "monospace"
+        ]
       },
       letterSpacing: {
         plate: "0.08em"
