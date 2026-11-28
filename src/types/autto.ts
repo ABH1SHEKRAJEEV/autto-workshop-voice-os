@@ -202,6 +202,8 @@ export function assertNever(value: never): never {
 export interface SpokenFeedbackEnvelope {
   hindiReadback: string;
   englishReadback: string;
+  /** One short line for text-to-speech. Part codes and enumerations stay on screen. */
+  shortReadback?: string;
 }
 
 export interface VoiceTelemetryEnvelope {

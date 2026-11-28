@@ -2,6 +2,12 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import {
+  getActiveSpeechVoiceName,
+  getSelectedSpeechVoiceName,
+  getSpeechVoiceOptions,
+  setSelectedSpeechVoiceName
+} from "@/lib/ttsEngine";
+import {
   NeckbandMicIcon,
   SpeakerReadbackIcon,
   SparkTerminalIcon,
@@ -172,6 +178,11 @@ export function VoiceCommandConsole({
   const [showDeck, setShowDeck] = useState(false);
   const [showTools, setShowTools] = useState(false);
   const [showTelemetry, setShowTelemetry] = useState(false);
+  const [voiceOptions, setVoiceOptions] = useState<
+    Array<{ name: string; lang: string; localService: boolean }>
+  >([]);
+  const [selectedVoice, setSelectedVoice] = useState("");
+  const [autoVoice, setAutoVoice] = useState("");
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const commitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -322,6 +333,18 @@ export function VoiceCommandConsole({
   useEffect(() => {
     wakeEnabledRef.current = wakeEnabled;
   }, [wakeEnabled]);
+
+  useEffect(() => {
+    if (!micSupported) return;
+    const load = () => {
+      setVoiceOptions(getSpeechVoiceOptions());
+      setAutoVoice(getActiveSpeechVoiceName());
+      setSelectedVoice(getSelectedSpeechVoiceName());
+    };
+    load();
+    const timer = window.setTimeout(load, 900);
+    return () => window.clearTimeout(timer);
+  }, [micSupported]);
 
   useEffect(() => {
     if (!wakeSupported) return;
@@ -651,6 +674,28 @@ export function VoiceCommandConsole({
           >
             Test Noise
           </button>
+          )}
+
+          {showTools && voiceOptions.length > 0 && (
+            <label className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[2px] text-[10px] font-mono text-ticket-grey bg-pit-black border border-pit-line">
+              voice
+              <select
+                value={selectedVoice}
+                onChange={(e) => {
+                  setSelectedSpeechVoiceName(e.target.value);
+                  setSelectedVoice(e.target.value);
+                }}
+                className="bg-pit-slate text-ticket-ivory text-[11px] font-mono border border-pit-line rounded-[2px] px-1 py-0.5 max-w-[190px]"
+                title="Pick the least synthetic voice this machine has. Auto ranks natural and Indian voices first."
+              >
+                <option value="">auto: {autoVoice}</option>
+                {voiceOptions.map((v) => (
+                  <option key={v.name} value={v.name}>
+                    {v.name} ({v.lang})
+                  </option>
+                ))}
+              </select>
+            </label>
           )}
 
           {showTools && (

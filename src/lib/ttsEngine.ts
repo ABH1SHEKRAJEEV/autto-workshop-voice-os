@@ -171,32 +171,115 @@ export function getEarconForVoiceAction(
   }
 }
 
+// A readback is a shop instruction, not a podcast. Short, slower, and spoken by
+// the least synthetic voice the machine actually has. Measured, not assumed:
+// Windows often ships only en-US voices, so asking for hi-IN silently landed on
+// Microsoft David reading Hinglish at 1.06x, which is the "AI voice" people hear.
+const VOICE_PREF_KEY = "autto-speech-voice";
+
+function scoreVoice(
+  voice: SpeechSynthesisVoice,
+  targetLang: "en-IN" | "hi-IN" | "any"
+): number {
+  const name = voice.name.toLowerCase();
+  const lang = voice.lang.toLowerCase().replace("_", "-");
+  let score = 0;
+
+  if (targetLang !== "any" && lang.startsWith(targetLang.slice(0, 2))) score += 120;
+  if (lang.includes("in")) score += 40;
+  if (/natural|neural|online/.test(name)) score += 60;
+  if (/google/.test(name)) score += 50;
+  if (/neerja|prabhat|swara|kalpana|aditi|ravi|heera|lekha|rishi/.test(name)) score += 30;
+  if (/zira|aria|jenny|sonia|emma/.test(name)) score += 14;
+  // The classic Windows male defaults are the most robotic option available.
+  if (/david|mark|george|james/.test(name)) score -= 80;
+  if (voice.localService) score += 5;
+  return score;
+}
+
+export function getSpeechVoiceOptions(): Array<{
+  name: string;
+  lang: string;
+  localService: boolean;
+}> {
+  return getCachedBrowserVoices().map((v) => ({
+    name: v.name,
+    lang: v.lang,
+    localService: v.localService
+  }));
+}
+
+export function getSelectedSpeechVoiceName(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return window.localStorage.getItem(VOICE_PREF_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function setSelectedSpeechVoiceName(name: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (name) window.localStorage.setItem(VOICE_PREF_KEY, name);
+    else window.localStorage.removeItem(VOICE_PREF_KEY);
+  } catch {
+    /* private mode: keep the auto choice */
+  }
+}
+
 function selectPreferredIndianVoice(
   voices: SpeechSynthesisVoice[],
-  preferHindi: boolean
+  preferHindi: boolean,
+  text: string
 ): SpeechSynthesisVoice | null {
   if (!voices || voices.length === 0) return null;
 
-  if (preferHindi) {
-    const hindiExact = voices.find(
-      (v) =>
-        v.lang.toLowerCase().includes("hi-in") ||
-        v.lang.toLowerCase() === "hi" ||
-        v.name.toLowerCase().includes("hindi") ||
-        v.name.toLowerCase().includes("lekha")
-    );
-    if (hindiExact) return hindiExact;
+  const explicit = getSelectedSpeechVoiceName();
+  if (explicit) {
+    const match = voices.find((v) => v.name === explicit);
+    if (match) return match;
   }
 
-  const indianEnglish = voices.find(
-    (v) =>
-      v.lang.toLowerCase().includes("en-in") ||
-      v.name.toLowerCase().includes("rishi") ||
-      v.name.toLowerCase().includes("india")
-  );
-  if (indianEnglish) return indianEnglish;
+  // Speak the script the text is actually written in. Roman-script Hinglish read
+  // by a Hindi voice is one of the reasons it sounded wrong.
+  const devanagari = /[ऀ-ॿ]/.test(text);
+  const targetLang: "en-IN" | "hi-IN" | "any" = devanagari
+    ? "hi-IN"
+    : preferHindi
+    ? "en-IN"
+    : "en-IN";
 
-  return voices[0] || null;
+  const ranked = [...voices].sort(
+    (a, b) => scoreVoice(b, targetLang) - scoreVoice(a, targetLang)
+  );
+  return ranked[0] || null;
+}
+
+// Strip part codes, parentheticals and trailing explanation. A mechanic needs the
+// number and the bay, not the SKU string read out loud.
+function compactForSpeech(text: string, english: boolean): string {
+  let out = text
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const firstSentence = out.split(/(?<=\.)\s/)[0];
+  if (firstSentence && firstSentence.length >= 30) out = firstSentence;
+  if (out.length > 130) {
+    const cut = out.slice(0, 130);
+    out = cut.slice(0, cut.lastIndexOf(" ")) + ".";
+  }
+  out = out
+    .replace(/(^|\s)Rs\.?\s*/g, (_m, lead) => lead + (english ? "rupees " : "rupaye "))
+    .replace(/HSN.*$/i, "")
+    .trim();
+  return out;
+}
+
+export function getActiveSpeechVoiceName(): string {
+  const voices = getCachedBrowserVoices();
+  const chosen = selectPreferredIndianVoice(voices, true, "");
+  return chosen ? chosen.name : "none available";
 }
 
 export function speakWorkshopConfirmation(params: {
@@ -243,16 +326,20 @@ export function speakWorkshopConfirmation(params: {
   }, MAX_TTS_LOCK_WATCHDOG_MS);
 
   try {
-    const utterance = new SpeechSynthesisUtterance(textToSpeak);
     const preferHindi = params.languageMode !== "ENGLISH";
-    utterance.lang = preferHindi ? "hi-IN" : "en-IN";
-    utterance.rate = 1.06;
+    const spokenText = compactForSpeech(textToSpeak, !preferHindi);
+    const utterance = new SpeechSynthesisUtterance(spokenText);
+    utterance.rate = 0.94;
     utterance.pitch = 1.0;
 
     const voices = getCachedBrowserVoices();
-    const chosenVoice = selectPreferredIndianVoice(voices, preferHindi);
+    const chosenVoice = selectPreferredIndianVoice(voices, preferHindi, spokenText);
     if (chosenVoice) {
       utterance.voice = chosenVoice;
+      // Match the voice, otherwise the engine re-synthesises the wrong way.
+      utterance.lang = chosenVoice.lang;
+    } else {
+      utterance.lang = preferHindi ? "en-IN" : "en-US";
     }
 
     utterance.onend = () => {

@@ -43,6 +43,7 @@ export default function AuttoWorkshopConsolePage() {
   const [latestReadback, setLatestReadback] = useState<{
     hindi: string;
     english: string;
+    short?: string;
   } | null>(null);
 
   // Subscribe to Echo-Guard state and pre-warm Chromium Indian voices (MP-03)
@@ -112,7 +113,8 @@ export default function AuttoWorkshopConsolePage() {
         setLatestTelemetry(data.telemetry);
         setLatestReadback({
           hindi: data.spokenFeedback.hindiReadback,
-          english: data.spokenFeedback.englishReadback
+          english: data.spokenFeedback.englishReadback,
+          short: data.spokenFeedback.shortReadback
         });
 
         if (
@@ -123,8 +125,8 @@ export default function AuttoWorkshopConsolePage() {
         }
 
         speakWorkshopConfirmation({
-          hindiText: data.spokenFeedback.hindiReadback,
-          englishText: data.spokenFeedback.englishReadback,
+          hindiText: data.spokenFeedback.shortReadback || data.spokenFeedback.hindiReadback,
+          englishText: data.spokenFeedback.shortReadback || data.spokenFeedback.englishReadback,
           actionType: data.telemetry.parsedCommand.action,
           languageMode: ttsLanguage,
           muted: audioMuted

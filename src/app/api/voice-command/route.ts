@@ -79,6 +79,25 @@ function buildVoiceCommandResponse(params: {
   latestDispatch: WhatsAppDispatchRecord | null;
   inputEvidence?: InputEvidence;
 }): NextResponse<VoiceCommandApiResponse> {
+  const activeJob = Object.values(params.state.jobCards).find(
+    (job) => job.vehicleRegNormalized === params.state.activeBayVehicleReg
+  );
+  const shortCode = params.state.activeBayVehicleReg.slice(-4);
+  const rupees = (value: number) => Math.round(value).toLocaleString("en-IN");
+  const action = params.parsed.action;
+  const shortReadback =
+    action === "UNRECOGNIZED_NOISE"
+      ? "Samajh nahi aaya. Gaadi number aur kaam dobara bolein."
+      : action === "SEND_WHATSAPP_BILL" && activeJob
+      ? `Bill bhej diya. ${rupees(activeJob.amountPaidInr)} mila, ${rupees(
+          activeJob.udhaarLoggedThisJobInr
+        )} udhaar.`
+      : action === "CORRECTION_UNDO" && activeJob
+      ? `Theek kar diya. Total ${rupees(activeJob.grandTotalInr)} rupaye.`
+      : action === "LOG_DIAGNOSIS_AND_PARTS" && activeJob
+      ? `Bay ${shortCode}. Total ${rupees(activeJob.grandTotalInr)} rupaye.`
+      : `Bay ${shortCode} khul gaya.`;
+
   return NextResponse.json({
     ok: true,
     source: params.source,
@@ -90,7 +109,7 @@ function buildVoiceCommandResponse(params: {
       inputSource: params.source,
       inputEvidence: params.inputEvidence
     },
-    spokenFeedback: params.spokenFeedback,
+    spokenFeedback: { ...params.spokenFeedback, shortReadback },
     latestDispatch: params.latestDispatch,
     state: params.state
   });
