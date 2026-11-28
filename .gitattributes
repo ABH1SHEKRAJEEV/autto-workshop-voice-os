@@ -1,0 +1,8 @@
+# Wispr Flow bulk import reads plain text packs, so keep them LF everywhere
+# and never let a Windows clone rewrite the dictionary with CRLF endings.
+*.csv text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.mjs text eol=lf
