@@ -118,6 +118,26 @@
     });
   });
 
+
+  /* ---------- copy the boot command (works without motion libs) ---------- */
+  document.querySelectorAll(".cmd[data-copy]").forEach((el) => {
+    const label = el.querySelector(".cmd__copy");
+    el.addEventListener("click", async () => {
+      const text = el.getAttribute("data-copy") || "";
+      try {
+        await navigator.clipboard.writeText(text);
+        if (label) label.textContent = "copied";
+      } catch (err) {
+        if (label) label.textContent = "select + copy";
+      }
+      el.classList.add("is-copied");
+      setTimeout(() => {
+        el.classList.remove("is-copied");
+        if (label) label.textContent = "copy";
+      }, 1800);
+    });
+  });
+
   /* ---------- motion ---------- */
   if (REDUCED || !hasGsap || !hasScrollTrigger) return;
 
