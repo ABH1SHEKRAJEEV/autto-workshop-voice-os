@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AUTTO: bolo, ticket ban jaayega</title>
+  <meta name="description" content="AUTTO turns one Hinglish sentence, spoken with oily hands, into a workshop job card, a GST bill, a WhatsApp receipt and a server-locked UPI QR. Built for roadside garages in India." />
+  <meta property="og:title" content="AUTTO: bolo, ticket ban jaayega" />
+  <meta property="og:description" content="Hands-free job cards, vehicle history and WhatsApp + UPI billing for Indian workshops. One Docker command, zero API keys." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230C0D10'/%3E%3Crect x='7' y='13' width='18' height='6' rx='1' fill='%23FF6B00'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="floor" aria-hidden="true"></div>
+
+  <header class="console" id="top">
+    <div class="console__inner">
+      <a class="brand" href="#top" aria-label="AUTTO, back to top">
+        <span class="brand__mark" aria-hidden="true"></span>
+        <span class="brand__word">autto</span>
+      </a>
+
+      <nav class="bays" aria-label="Workshop bays">
+        <a class="bay is-live" href="#ticket"><span class="bay__code">B01</span><span class="bay__plate">4821</span><span class="bay__dot" aria-hidden="true"></span></a>
+        <a class="bay" href="#ticket"><span class="bay__code">B02</span><span class="bay__plate">1904</span></a>
+        <a class="bay" href="#ticket"><span class="bay__code">B03</span><span class="bay__plate">8812</span></a>
+      </nav>
+
+      <div class="console__meta">
+        <span class="meta-item"><span class="meta-item__k">shop khata</span><span class="meta-item__v">Rs 350</span></span>
+        <span class="meta-item"><span class="meta-item__k">engine</span><span class="meta-item__v">local hinglish</span></span>
+        <span class="meta-item meta-item--clock"><span class="meta-item__k">IST</span><span class="meta-item__v" id="clock">--:--</span></span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero__grid">
+        <div class="hero__copy">
+          <p class="kicker"><span class="kicker__light" aria-hidden="true"></span>workshop voice register, thiruvananthapuram</p>
+          <h1 id="hero-title" class="hero__title">
+            <span class="line"><span class="word">bolo.</span></span>
+            <span class="line line--accent"><span class="word">ticket</span> <span class="word">ban</span> <span class="word">jaayega.</span></span>
+          </h1>
+          <p class="hero__lede">A mechanic's hands are inside a gearbox, not on a keyboard. AUTTO takes one sentence of Hinglish and writes the job card, the GST bill, the WhatsApp receipt and the UPI QR. No typing. No key. No evening guesswork.</p>
+
+          <div class="voice" role="group" aria-label="Language of dictation">
+            <div class="toggle" role="tablist" aria-label="Dictation language">
+              <button class="toggle__opt is-on" role="tab" aria-selected="true" data-lang="Hinglish">Hinglish</button>
+              <button class="toggle__opt" role="tab" aria-selected="false" data-lang="हिंदी">हिंदी</button>
+              <button class="toggle__opt" role="tab" aria-selected="false" data-lang="English">English</button>
+            </div>
+            <p class="voice__hint"><kbd>space</kbd> to talk, or let Wispr Flow do it from the neckband</p>
+          </div>
+
+          <div class="strap">
+            <div class="strap__bar" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <p class="strap__say" id="strap-say">"4821 mein carburettor jam tha, clean kiya, rear brake shoe 280 rupaye"</p>
+            <p class="strap__state"><span class="strap__led" aria-hidden="true"></span><span id="strap-state">armed · commits on 1.2s silence</span></p>
+          </div>
+
+          <div class="hero__cta">
+            <a class="btn btn--solid" href="#ticket">See the job card</a>
+            <a class="btn btn--quiet" href="https://github.com/ABH1SHEKRAJEEV/autto-workshop-voice-os">Read the repo</a>
+          </div>
+        </div>
+
+        <aside class="log" aria-label="Live voice log for bay 4821">
+          <div class="log__head">
+            <span class="log__title">voice log</span>
+            <span class="log__count">4 entries in bay 4821</span>
+          </div>
+          <ol class="log__list">
+            <li class="logrow" data-state="logged">
+              <span class="logrow__time">18:42</span>
+              <div class="logrow__body">
+                <p class="logrow__said">"carburettor jam tha, clean kiya, brake shoe 280, do plug 180"</p>
+                <p class="logrow__did">job card · <strong>Rs 1,240</strong></p>
+              </div>
+              <span class="tag tag--ok">logged</span>
+            </li>
+            <li class="logrow" data-state="fixed">
+              <span class="logrow__time">18:44</span>
+              <div class="logrow__body">
+                <p class="logrow__said">"mobil oil 420 nahi 390 karo"</p>
+                <p class="logrow__did">line corrected · total now <strong>Rs 1,210</strong></p>
+              </div>
+              <span class="tag tag--warn">edited</span>
+            </li>
+            <li class="logrow" data-state="billed">
+              <span class="logrow__time">18:47</span>
+              <div class="logrow__body">
+                <p class="logrow__said">"report aur bill WhatsApp karo, 600 UPI aaya, baaki udhaar"</p>
+                <p class="logrow__did">Rs 600 paid · udhaar <strong>Rs 810</strong></p>
+              </div>
+              <span class="tag tag--ok">sent</span>
+            </li>
+            <li class="logrow" data-state="noise">
+              <span class="logrow__time">18:48</span>
+              <div class="logrow__body">
+                <p class="logrow__said">"krrshh zzz static blah"</p>
+                <p class="logrow__did">garage noise · nothing written</p>
+              </div>
+              <span class="tag tag--stop">rejected</span>
+            </li>
+          </ol>
+        </aside>
+      </div>
+    </section>
+
+    <section class="ticket-sec" id="ticket" aria-labelledby="ticket-title">
+      <div class="ticket-sec__head">
+        <h2 id="ticket-title" class="sec-title">the bay writes it down<br />while your hands stay black</h2>
+        <p class="sec-note">This is the running app, not a mockup. Four lines spoken at the bench, Rs 1,210 on the ticket, GST split inside every line, and a plate history that remembers the last clutch job.</p>
+      </div>
+
+      <div class="window">
+        <div class="window__bar">
+          <span class="window__id">bay 01, KL-07-CD-4821</span>
+          <span class="window__live"><span aria-hidden="true"></span>live</span>
+          <span class="window__state">engine: local hinglish</span>
+        </div>
+        <div class="window__body">
+          <figure class="window__shot">
+            <img src="assets/app-console.png" width="1440" height="980" alt="AUTTO shop-floor console: three bays, the armed voice bar, six dictation examples, the vehicle ticket with carry-forward warnings and the parts and labour table for KL-07-CD-4821." loading="eager" decoding="async" />
+          </figure>
+
+          <div class="receipt" aria-label="Ticket totals">
+            <p class="receipt__k">job card JC-4821-101</p>
+            <dl class="receipt__lines">
+              <div><dt>carburettor clean</dt><dd>180.00</dd></div>
+              <div><dt>rear brake shoe</dt><dd>280.00</dd></div>
+              <div><dt>spark plug × 2</dt><dd>360.00</dd></div>
+              <div><dt>4T engine oil</dt><dd>390.00</dd></div>
+            </dl>
+            <dl class="receipt__sum">
+              <div><dt>taxable</dt><dd>983.05</dd></div>
+              <div><dt>GST inside</dt><dd>226.95</dd></div>
+            </dl>
+            <p class="receipt__total"><span>total</span><strong>Rs 1,210</strong></p>
+            <div class="receipt__split">
+              <div><span>UPI paid</span><b>Rs 600</b></div>
+              <div><span>udhaar</span><b>Rs 810</b></div>
+            </div>
+            <p class="receipt__foot">paid in part, remainder carried on the shop khata</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ledger" aria-labelledby="ledger-title">
+      <h2 id="ledger-title" class="sec-title">three things a garage loses<br />every single evening</h2>
+
+      <div class="ledger__rows">
+        <article class="ledgerrow">
+          <p class="ledgerrow__idx" aria-hidden="true">memory</p>
+          <h3 class="ledgerrow__h">A returning bike remembers itself</h3>
+          <p class="ledgerrow__p">Speak the plate or the last four digits. The bay opens with what failed in August, what was replaced, what was postponed, and what is still owed. The mechanic hears it before the spanner comes out.</p>
+          <p class="ledgerrow__proof"><span>said</span>"Gaadi 4821 check karo"</p>
+        </article>
+        <article class="ledgerrow">
+          <p class="ledgerrow__idx" aria-hidden="true">parts</p>
+          <h3 class="ledgerrow__h">The Rs 40 cable stops disappearing</h3>
+          <p class="ledgerrow__p">Twenty-six Hinglish SKUs and 170 spoken aliases: guddi pad, mobil oil, klach taar, shocker seal, tapit setting. Quantities, units and rupee figures resolve from the sentence, and the arithmetic never touches a language model.</p>
+          <p class="ledgerrow__proof"><span>said</span>"do plug 180, brake shoe 280"</p>
+        </article>
+        <article class="ledgerrow">
+          <p class="ledgerrow__idx" aria-hidden="true">credit</p>
+          <h3 class="ledgerrow__h">Udhaar leaves with a receipt</h3>
+          <p class="ledgerrow__p">The customer gets a WhatsApp report, an itemised GST bill and a UPI QR locked to the shop's own VPA. Whatever is unpaid lands on the khata with a reminder link, so a verbal total becomes a record.</p>
+          <p class="ledgerrow__proof"><span>said</span>"600 UPI aaya, baaki udhaar"</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="flow" id="flow" aria-labelledby="flow-title">
+      <div class="flow__head">
+        <h2 id="flow-title" class="sec-title">from oil to invoice<br />in four sentences</h2>
+        <p class="sec-note">Order matters here, so the steps are numbered. Each one is a single utterance, committed by 1.2 seconds of silence rather than a keypress.</p>
+      </div>
+      <ol class="flow__list">
+        <li class="step">
+          <span class="step__n">01</span>
+          <h3 class="step__h">Check in</h3>
+          <p class="step__say">"Gaadi KL-07-CD-4821, customer number 98470-12345, black Pulsar"</p>
+          <p class="step__did">plate normalised, short code indexed, bay opened</p>
+        </li>
+        <li class="step">
+          <span class="step__n">02</span>
+          <h3 class="step__h">Log the repair</h3>
+          <p class="step__say">"carburettor jam tha, clean kiya, brake shoe 280, do plug 180, oil 420"</p>
+          <p class="step__did">faults, work and parts written to the open ticket</p>
+        </li>
+        <li class="step">
+          <span class="step__n">03</span>
+          <h3 class="step__h">Correct by voice</h3>
+          <p class="step__say">"mobil oil 420 nahi 390 karo"</p>
+          <p class="step__did">one line rewritten, totals recalculated</p>
+        </li>
+        <li class="step">
+          <span class="step__n">04</span>
+          <h3 class="step__h">Bill and carry</h3>
+          <p class="step__say">"report aur bill WhatsApp karo, 600 UPI aaya, baaki udhaar"</p>
+          <p class="step__did">history archived, udhaar 810 on the khata</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="receipt-sec" aria-labelledby="receipt-title">
+      <div class="receipt-sec__grid">
+        <div class="receipt-sec__copy">
+          <h2 id="receipt-title" class="sec-title">the customer gets<br />a receipt, not a vibe</h2>
+          <p class="sec-note">The drawer that opens at the end of the job: what was wrong, what was fitted, the GST split, and a QR that cannot be pointed at another payee. The merchant VPA is read from the server, never from the sentence or the browser.</p>
+          <ul class="ticks">
+            <li><span aria-hidden="true">✓</span> wa.me link for customers without the Cloud API</li>
+            <li><span aria-hidden="true">✓</span> idempotent re-send: no double-counted udhaar</li>
+            <li><span aria-hidden="true">✓</span> print-clean job card for the customer file</li>
+          </ul>
+          <p class="receipt-sec__vpa">pay to <strong>autocraftgarage@okaxis</strong>, locked server-side</p>
+        </div>
+        <figure class="receipt-sec__shot">
+          <img src="assets/app-receipt.png" width="1440" height="980" alt="The AUTTO WhatsApp receipt drawer: customer report, itemised bill, UPI payment QR and the share link for +91 98470-12345." loading="lazy" decoding="async" />
+          <figcaption>same build, same bay, receipt drawer at 18:47</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="proof-sec" aria-labelledby="proof-title">
+      <h2 id="proof-title" class="sec-title">what a reviewer can check<br />without trusting a slide</h2>
+      <dl class="proof__grid">
+        <div><dt>one command</dt><dd>docker compose up --build</dd></div>
+        <div><dt>keys needed</dt><dd>none, no .env file</dd></div>
+        <div><dt>test suite</dt><dd>54 assertions, 0 failing</dd></div>
+        <div><dt>design detector</dt><dd>0 findings across src</dd></div>
+        <div><dt>gateway</dt><dd><a href="http://localhost:3000/api/health">/api/health</a> on a healthy container</dd></div>
+        <div><dt>money</dt><dd>deterministic TypeScript, never the model</dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="foot__row">
+      <p class="foot__idea">bolo. <span>ticket ban jaayega.</span></p>
+      <div class="foot__links">
+        <a href="https://github.com/ABH1SHEKRAJEEV/autto-workshop-voice-os">github</a>
+        <a href="#ticket">job card</a>
+        <a href="#flow">four sentences</a>
+        <a href="http://localhost:3000">run the app</a>
+      </div>
+    </div>
+    <div class="foot__base">
+      <p>Built for the Scaler × Wispr Flow hackathon, Track 4, small business. MIT licensed.</p>
+      <p>Wispr Flow has no public API: the integration is the focused bar, the 1.2s silence commit, an importable vocabulary pack and Command Mode edits.</p>
+    </div>
+  </footer>
+
+  <nav class="rail" aria-label="Bench tools">
+    <a class="rail__tool" href="#ticket" aria-label="Job card"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h5"/></svg><span>ticket</span></a>
+    <a class="rail__tool" href="#flow" aria-label="Four steps"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"><path d="M4 7h10M4 12h16M4 17h7"/></svg><span>flow</span></a>
+    <a class="rail__tool" href="#ledger-title" aria-label="What it saves"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h7M8 14h7M8 18h4"/></svg><span>ledger</span></a>
+    <a class="rail__tool" href="#receipt-title" aria-label="Receipt"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"><path d="M6 3v18l3-2 3 2 3-2 3 2V3z"/><path d="M9 8h6M9 12h6"/></svg><span>receipt</span></a>
+    <a class="rail__tool rail__tool--live" href="#top" aria-label="Back to top"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"><path d="M12 19V6M6 12l6-6 6 6"/></svg><span>top</span></a>
+  </nav>
+
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>

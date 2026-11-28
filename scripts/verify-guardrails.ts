@@ -32,7 +32,7 @@ function check(name: string, fn: () => void): void {
 }
 
 const files = walk(ROOT);
-const sourceFiles = files.filter((f) => /\.(ts|tsx|mjs|md|csv|json)$/.test(f));
+const sourceFiles = files.filter((f) => /\.(ts|tsx|mjs|md|csv|json|html|css)$/.test(f));
 const rel = (f: string) => path.relative(ROOT, f).replace(/\\/g, "/");
 const isVendored = (f: string) => /package-lock\.json$/.test(f);
 
