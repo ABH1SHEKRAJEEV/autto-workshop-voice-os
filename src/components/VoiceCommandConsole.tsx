@@ -1,0 +1,758 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import {
+  NeckbandMicIcon,
+  SpeakerReadbackIcon,
+  SparkTerminalIcon,
+  UndoRewindIcon,
+  WaveformPulseIcon
+} from "@/components/icons/AuttoIcons";
+import {
+  InputEvidence,
+  InputSourceType,
+  VoiceTelemetryEnvelope
+} from "@/types/autto";
+
+export interface VoiceCommandConsoleProps {
+  activeVehicleRegDisplay: string;
+  activeShortCode: string;
+  isProcessingCommand: boolean;
+  isSpeakingReadback: boolean;
+  isModalOpen: boolean;
+  lastHindiReadback: string;
+  lastEnglishReadback: string;
+  latestTelemetry: VoiceTelemetryEnvelope | null;
+  onExecuteVoiceCommand: (
+    utterance: string,
+    source: InputSourceType,
+    inputEvidence?: InputEvidence
+  ) => Promise<void>;
+  onReplayLastReadback: () => void;
+  onOpenPromptInspector: () => void;
+}
+
+interface QuickVoiceSample {
+  id: string;
+  stepTag: string;
+  label: string;
+  utterance: string;
+  tone: "orange" | "emerald" | "amber" | "crimson";
+}
+
+const HANDS_FREE_VOICE_DECK: QuickVoiceSample[] = [
+  {
+    id: "recall-4821",
+    stepTag: "1. CHECK HISTORY",
+    label: "Recall Bay 4821 Past Visit",
+    utterance: "Gaadi KL-07-CD-4821 check karo, customer number 98470-12345",
+    tone: "orange"
+  },
+  {
+    id: "log-parts-4821",
+    stepTag: "2. LOG REPAIR",
+    label: "Brake Shoe, Oil & Chain Warning",
+    utterance:
+      "4821 mein carburettor jam tha, clean kiya, rear brake shoe 280 rupaye, do spark plug 180 rupaye aur mobil oil 420 daala, agli baar chain sprocket badalna padega",
+    tone: "orange"
+  },
+  {
+    id: "slang-adhoc-4821",
+    stepTag: "SLANG + CUSTOM",
+    label: "Guddi Pad & Silencer Welding",
+    utterance: "4821 mein guddi pad 340 rupaye aur silencer welding 250 daala",
+    tone: "amber"
+  },
+  {
+    id: "undo-price-4821",
+    stepTag: "3. VOICE UNDO",
+    label: "Fix Oil Price (420 to 390)",
+    utterance: "Arre galat, mobil oil 420 nahi 390 karo",
+    tone: "crimson"
+  },
+  {
+    id: "bill-whatsapp-4821",
+    stepTag: "4. WHATSAPP BILL",
+    label: "Send Report & Log Udhaar",
+    utterance: "4821 ka report aur bill WhatsApp karo, 600 UPI aaya baaki udhaar",
+    tone: "emerald"
+  },
+  {
+    id: "switch-8812",
+    stepTag: "SWITCH BAY",
+    label: "Check Auto-Rickshaw 8812",
+    utterance: "Gaadi 8812 check karo",
+    tone: "amber"
+  }
+];
+
+const AUTO_COMMIT_SILENCE_MS = 1200;
+
+/*
+ * Minimal local typings for the Web Speech API. Chrome and Edge expose it under
+ * two different names and TypeScript's DOM lib does not declare it, so these
+ * interfaces keep the file free of any-casts.
+ */
+interface SpeechAlternativeLike {
+  transcript: string;
+  confidence: number;
+}
+
+interface SpeechResultLike {
+  readonly length: number;
+  isFinal: boolean;
+  [index: number]: SpeechAlternativeLike;
+}
+
+interface SpeechResultListLike {
+  readonly length: number;
+  [index: number]: SpeechResultLike;
+}
+
+interface SpeechResultEventLike extends Event {
+  results: SpeechResultListLike;
+  resultIndex: number;
+}
+
+interface SpeechErrorEventLike extends Event {
+  error: string;
+}
+
+interface SpeechRecognitionLike extends EventTarget {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: SpeechResultEventLike) => void) | null;
+  onerror: ((event: SpeechErrorEventLike) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
+
+type SpeechRecognitionConstructorLike = new () => SpeechRecognitionLike;
+
+interface SpeechCapableWindow extends Window {
+  SpeechRecognition?: SpeechRecognitionConstructorLike;
+  webkitSpeechRecognition?: SpeechRecognitionConstructorLike;
+}
+
+export function VoiceCommandConsole({
+  activeVehicleRegDisplay,
+  activeShortCode,
+  isProcessingCommand,
+  isSpeakingReadback,
+  isModalOpen,
+  lastHindiReadback,
+  lastEnglishReadback,
+  latestTelemetry,
+  onExecuteVoiceCommand,
+  onReplayLastReadback,
+  onOpenPromptInspector
+}: VoiceCommandConsoleProps) {
+  const [inputText, setInputText] = useState("");
+  const [autoCommitEnabled, setAutoCommitEnabled] = useState(true);
+  const [countdownPercent, setCountdownPercent] = useState(0);
+  const [detectedSource, setDetectedSource] =
+    useState<InputSourceType>("MANUAL_TYPED");
+  const [pendingEvidence, setPendingEvidence] = useState<InputEvidence>({
+    keystrokeCount: 0,
+    burstCharDelta: 0,
+    wordCount: 0
+  });
+  const [isEditingLast, setIsEditingLast] = useState(false);
+  const [isListeningMic, setIsListeningMic] = useState(false);
+  const [micSupported, setMicSupported] = useState(false);
+
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const commitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const progressIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const keystrokeCountRef = useRef(0);
+  const previousLengthRef = useRef(0);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const detectionRef = useRef<{
+    source: InputSourceType;
+    evidence: InputEvidence;
+  }>({
+    source: "MANUAL_TYPED",
+    evidence: { keystrokeCount: 0, burstCharDelta: 0, wordCount: 0 }
+  });
+
+  const resetInputTracking = () => {
+    keystrokeCountRef.current = 0;
+    previousLengthRef.current = 0;
+    detectionRef.current = {
+      source: "MANUAL_TYPED",
+      evidence: { keystrokeCount: 0, burstCharDelta: 0, wordCount: 0 }
+    };
+  };
+
+  // Keep voice bar armed when no modal or other input is focused (PON-03)
+  useEffect(() => {
+    if (isModalOpen || isSpeakingReadback) return;
+    const focusTimer = setTimeout(() => {
+      if (inputRef.current && document.activeElement?.tagName !== "INPUT") {
+        inputRef.current.focus();
+      }
+    }, 180);
+    return () => clearTimeout(focusTimer);
+  }, [activeShortCode, isSpeakingReadback, isModalOpen]);
+
+  // Browser mic fallback: Chrome/Edge only, forced to en-IN so Hinglish stays
+  // in Latin script and matches the deterministic parser (hi-IN returns Devanagari).
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const speechWindow = window as SpeechCapableWindow;
+    const RecognitionCtor =
+      speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
+    if (!RecognitionCtor) {
+      setMicSupported(false);
+      return;
+    }
+
+    setMicSupported(true);
+    const recognition = new RecognitionCtor();
+    recognition.lang = "en-IN";
+    recognition.interimResults = true;
+    recognition.continuous = false;
+
+    recognition.onresult = (event: SpeechResultEventLike) => {
+      let transcript = "";
+      for (let i = 0; i < event.results.length; i += 1) {
+        transcript += event.results[i][0].transcript;
+      }
+      const cleanTranscript = transcript.replace(/\s+/g, " ").trimStart();
+      const words = cleanTranscript.trim()
+        ? cleanTranscript.trim().split(/\s+/).filter(Boolean).length
+        : 0;
+
+      previousLengthRef.current = cleanTranscript.length;
+      detectionRef.current = {
+        source: "BROWSER_MIC",
+        evidence: {
+          keystrokeCount: keystrokeCountRef.current,
+          burstCharDelta: 0,
+          wordCount: words
+        }
+      };
+      setDetectedSource("BROWSER_MIC");
+      setPendingEvidence(detectionRef.current.evidence);
+      setInputText(cleanTranscript);
+    };
+    recognition.onerror = () => setIsListeningMic(false);
+    recognition.onend = () => setIsListeningMic(false);
+
+    recognitionRef.current = recognition;
+
+    return () => {
+      recognition.onresult = null;
+      recognition.onerror = null;
+      recognition.onend = null;
+      recognition.abort();
+      recognitionRef.current = null;
+    };
+  }, []);
+
+  // Echo-Guard (PAT-04): the mic must never hear our own spoken readback.
+  useEffect(() => {
+    if (isSpeakingReadback && isListeningMic) {
+      recognitionRef.current?.stop();
+      setIsListeningMic(false);
+    }
+  }, [isSpeakingReadback, isListeningMic]);
+
+  // Hands-free 1.2s silence auto-commit with Echo-Guard lock (PAT-01, PAT-04)
+  useEffect(() => {
+    if (commitTimerRef.current) clearTimeout(commitTimerRef.current);
+    if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
+
+    const trimmed = inputText.trim();
+    if (
+      !autoCommitEnabled ||
+      isSpeakingReadback ||
+      isProcessingCommand ||
+      trimmed.length < 4
+    ) {
+      setCountdownPercent(0);
+      return;
+    }
+
+    const startTimestamp = Date.now();
+    setCountdownPercent(8);
+
+    progressIntervalRef.current = setInterval(() => {
+      const elapsed = Date.now() - startTimestamp;
+      setCountdownPercent(
+        Math.min(100, Math.round((elapsed / AUTO_COMMIT_SILENCE_MS) * 100))
+      );
+    }, 60);
+
+    commitTimerRef.current = setTimeout(async () => {
+      if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
+      setCountdownPercent(0);
+      const commandToFire = trimmed;
+      const pending = detectionRef.current;
+      setInputText("");
+      resetInputTracking();
+      await onExecuteVoiceCommand(
+        commandToFire,
+        pending.source,
+        pending.evidence
+      );
+    }, AUTO_COMMIT_SILENCE_MS);
+
+    return () => {
+      if (commitTimerRef.current) clearTimeout(commitTimerRef.current);
+      if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
+    };
+  }, [
+    inputText,
+    autoCommitEnabled,
+    isSpeakingReadback,
+    isProcessingCommand,
+    onExecuteVoiceCommand
+  ]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const nextValue = e.target.value;
+    const delta = nextValue.length - previousLengthRef.current;
+    previousLengthRef.current = nextValue.length;
+
+    const wordCount = nextValue.trim()
+      ? nextValue.trim().split(/\s+/).filter(Boolean).length
+      : 0;
+    const keystrokes = keystrokeCountRef.current;
+
+    let source: InputSourceType = detectionRef.current.source;
+    let burstCharDelta = detectionRef.current.evidence.burstCharDelta;
+
+    if (isListeningMic) {
+      source = "BROWSER_MIC";
+    } else if (delta >= 8 && wordCount >= 2 && keystrokes <= 1) {
+      // OS dictation tools insert a finished utterance in one burst with no
+      // physical keystrokes. Clipboard or accessibility injection is allowed.
+      source = "OS_DICTATION_BURST";
+      burstCharDelta = delta;
+    } else if (keystrokes >= 2) {
+      source = "MANUAL_TYPED";
+    }
+
+    detectionRef.current = {
+      source,
+      evidence: { keystrokeCount: keystrokes, burstCharDelta, wordCount }
+    };
+    setDetectedSource(source);
+    setPendingEvidence(detectionRef.current.evidence);
+    setInputText(nextValue);
+  };
+
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      keystrokeCountRef.current += 1;
+    }
+  };
+
+  const handleManualFormSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = inputText.trim();
+    if (!trimmed || isProcessingCommand || isSpeakingReadback) return;
+    if (commitTimerRef.current) clearTimeout(commitTimerRef.current);
+    setCountdownPercent(0);
+    const pending = detectionRef.current;
+    setInputText("");
+    resetInputTracking();
+    if (isEditingLast) {
+      setIsEditingLast(false);
+      setAutoCommitEnabled(true);
+    }
+    await onExecuteVoiceCommand(trimmed, pending.source, pending.evidence);
+  };
+
+  const handleQuickDeckTrigger = async (utterance: string) => {
+    if (isProcessingCommand || isSpeakingReadback) return;
+    if (commitTimerRef.current) clearTimeout(commitTimerRef.current);
+    setCountdownPercent(0);
+    setInputText("");
+    resetInputTracking();
+    await onExecuteVoiceCommand(utterance, "QUICK_DECK", {
+      keystrokeCount: 0,
+      burstCharDelta: 0,
+      wordCount: 0
+    });
+  };
+
+  const handleTestNoise = async () => {
+    if (isProcessingCommand || isSpeakingReadback) return;
+    if (commitTimerRef.current) clearTimeout(commitTimerRef.current);
+    setCountdownPercent(0);
+    setInputText("");
+    resetInputTracking();
+    await onExecuteVoiceCommand("krrshh zzz static noise blah blah", "QUICK_DECK", {
+      keystrokeCount: 0,
+      burstCharDelta: 0,
+      wordCount: 0
+    });
+  };
+
+  // Wispr Flow Command Mode entry point: load the last utterance, pause the
+  // silence commit, and select the text so a spoken edit replaces it cleanly.
+  const handleEditLast = () => {
+    if (isProcessingCommand || isSpeakingReadback || !latestTelemetry) return;
+    if (commitTimerRef.current) clearTimeout(commitTimerRef.current);
+    setCountdownPercent(0);
+    setAutoCommitEnabled(false);
+    setIsEditingLast(true);
+    setInputText(latestTelemetry.rawUtterance);
+    previousLengthRef.current = latestTelemetry.rawUtterance.length;
+    keystrokeCountRef.current = 0;
+    detectionRef.current = {
+      source: "MANUAL_TYPED",
+      evidence: {
+        keystrokeCount: 0,
+        burstCharDelta: 0,
+        wordCount: latestTelemetry.rawUtterance.trim().split(/\s+/).length
+      }
+    };
+    setTimeout(() => {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    }, 0);
+  };
+
+  const handleToggleMic = () => {
+    const recognition = recognitionRef.current;
+    if (!recognition || isSpeakingReadback) return;
+    if (isListeningMic) {
+      recognition.stop();
+      setIsListeningMic(false);
+      return;
+    }
+    try {
+      recognition.start();
+      setIsListeningMic(true);
+    } catch {
+      setIsListeningMic(false);
+    }
+  };
+
+  const circleCircumference = 87.96;
+  const strokeDashoffset =
+    circleCircumference - (countdownPercent / 100) * circleCircumference;
+
+  return (
+    <section
+      aria-label="Hands-Free Voice Command Console"
+      className="no-print bg-pit-slate/95 border border-pit-line rounded-[3px] shadow-card p-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-pit-line">
+        <div className="flex items-center gap-2.5">
+          <span
+            className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-[2px] text-xs font-medium border ${
+              isSpeakingReadback
+                ? "bg-signal-amberDim text-signal-amber border-signal-amber/40"
+                : isListeningMic
+                ? "bg-signal-orangeDim text-signal-orange border-signal-orange/40"
+                : detectedSource === "OS_DICTATION_BURST"
+                ? "bg-signal-emeraldDim text-signal-emerald border-signal-emerald/40"
+                : "bg-pit-black text-ticket-grey border-pit-line"
+            }`}
+            title="State is derived from real input evidence, never from a hardcoded label"
+          >
+            <NeckbandMicIcon size={14} />
+            {isSpeakingReadback
+              ? "Echo-Guard Active: Mic Paused During Readback"
+              : isListeningMic
+              ? "Browser Mic Listening (en-IN)..."
+              : detectedSource === "OS_DICTATION_BURST"
+              ? "OS Dictation Burst Detected (0 keystrokes)"
+              : detectedSource === "MANUAL_TYPED" && inputText.length > 0
+              ? "Manual Keyboard Input"
+              : "Voice Bar Armed: Ready for Wispr Flow or Mic"}
+          </span>
+
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] text-xs text-ticket-grey bg-pit-black border border-pit-line">
+            Active Bay:
+            <strong className="font-mono text-ticket-ivory">
+              {activeVehicleRegDisplay}
+            </strong>
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setAutoCommitEnabled((prev) => !prev)}
+            className={`px-2.5 py-1 rounded-[2px] text-xs font-mono border transition-colors ${
+              autoCommitEnabled
+                ? "bg-pit-elevated text-signal-emerald border-signal-emerald/35"
+                : "bg-pit-black text-ticket-grey border-pit-line"
+            }`}
+            title="Automatically logs your spoken sentence after 1.2 seconds of silence with no Enter key required"
+          >
+            Hands-Free Send: {autoCommitEnabled ? "Auto" : "Manual"}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleTestNoise}
+            disabled={isProcessingCommand || isSpeakingReadback}
+            className="px-2.5 py-1 rounded-[2px] text-xs font-mono text-ticket-grey hover:text-signal-amber bg-pit-black hover:bg-pit-elevated border border-pit-line disabled:opacity-40 transition-colors"
+            title="Send garage static to prove the noise guard saves zero changes"
+          >
+            Test Noise
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenPromptInspector}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] text-xs font-mono text-ticket-grey hover:text-ticket-ivory bg-pit-black hover:bg-pit-elevated border border-pit-line transition-colors"
+            title="Inspect technical telemetry, security controls, and Round 1 submission specs"
+          >
+            <SparkTerminalIcon size={13} className="text-signal-orange" />
+            <span>
+              Under the Hood
+              {latestTelemetry ? ` (${latestTelemetry.latencyMs}ms)` : ""}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Primary Hands-Free Voice Stream Bar */}
+      <form onSubmit={handleManualFormSubmit} className="relative">
+        <div
+          className={`flex items-center gap-3 rounded-[3px] bg-pit-black border px-3.5 py-3 transition-all duration-150 ${
+            isSpeakingReadback
+              ? "border-signal-amber/60 opacity-80"
+              : countdownPercent > 0
+              ? "border-signal-orange shadow-activeBay"
+              : "border-pit-line focus-within:border-signal-orange"
+          }`}
+        >
+          <div className="relative flex items-center justify-center w-9 h-9 shrink-0">
+            <svg className="w-9 h-9 -rotate-90" viewBox="0 0 36 36">
+              <circle
+                cx="18"
+                cy="18"
+                r="14"
+                fill="none"
+                stroke="#1C2027"
+                strokeWidth="2.5"
+              />
+              <circle
+                cx="18"
+                cy="18"
+                r="14"
+                fill="none"
+                stroke={isSpeakingReadback ? "#F59E0B" : "#FF6B00"}
+                strokeWidth="2.5"
+                strokeDasharray={circleCircumference}
+                strokeDashoffset={strokeDashoffset}
+                className="transition-all duration-75"
+              />
+            </svg>
+            <WaveformPulseIcon
+              size={16}
+              className={`absolute ${
+                isProcessingCommand || countdownPercent > 0
+                  ? "text-signal-orange animate-pulse"
+                  : isSpeakingReadback
+                  ? "text-signal-amber"
+                  : "text-ticket-grey"
+              }`}
+            />
+          </div>
+
+          <input
+            ref={inputRef}
+            type="text"
+            value={inputText}
+            disabled={isSpeakingReadback}
+            onChange={handleInputChange}
+            onKeyDown={handleInputKeyDown}
+            placeholder={
+              isSpeakingReadback
+                ? "Speaking confirmation aloud... mic will resume right after."
+                : `Speak in Hinglish, Hindi, or English for ${activeShortCode} (e.g. "${activeShortCode} mein rear brake shoe 280 aur mobil oil 420 daala")...`
+            }
+            className="w-full bg-transparent text-ticket-ivory placeholder-ticket-dim text-base font-sans focus:outline-none"
+            aria-label="Hands-Free Voice Dictation Stream"
+          />
+
+          {countdownPercent > 0 && (
+            <span className="shrink-0 px-2 py-0.5 rounded-[2px] text-xs font-mono tabular-nums bg-signal-orangeDim text-signal-orange border border-signal-orange/40">
+              Logging...
+            </span>
+          )}
+
+          <button
+            type="button"
+            onClick={handleToggleMic}
+            disabled={!micSupported || isSpeakingReadback}
+            title={
+              micSupported
+                ? "Browser mic fallback (Chrome/Edge, en-IN). Wispr Flow stays the primary path."
+                : "Use Wispr Flow or Chrome/Edge for browser mic"
+            }
+            className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-[2px] text-xs font-mono border transition-colors disabled:opacity-35 disabled:cursor-not-allowed ${
+              isListeningMic
+                ? "bg-signal-crimsonDim text-signal-crimson border-signal-crimson/40"
+                : "bg-pit-elevated text-ticket-ivory hover:bg-pit-muted border-pit-line"
+            }`}
+          >
+            <NeckbandMicIcon size={13} />
+            <span>{isListeningMic ? "Stop" : "Mic"}</span>
+          </button>
+
+          <button
+            type="submit"
+            disabled={
+              !inputText.trim() || isProcessingCommand || isSpeakingReadback
+            }
+            className="shrink-0 px-4 py-2 rounded-[2px] text-xs font-mono font-bold uppercase tracking-wider bg-signal-orange text-pit-black hover:bg-signal-orange/90 disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+          >
+            {isProcessingCommand ? "Saving..." : "Log"}
+          </button>
+        </div>
+      </form>
+
+      {latestTelemetry && (
+        <p className="mt-2 px-1 text-[10px] font-mono text-ticket-grey tabular-nums">
+          Source: {latestTelemetry.inputSource}
+          {" | "}
+          {(latestTelemetry.inputEvidence?.keystrokeCount ?? 0).toString()} keystrokes
+          {" | "}
+          {(latestTelemetry.inputEvidence?.burstCharDelta ?? 0).toString()} chars burst
+          {" | "}
+          {(latestTelemetry.inputEvidence?.wordCount ?? 0).toString()} words
+          {" | "}
+          {latestTelemetry.latencyMs}ms
+        </p>
+      )}
+
+      {!latestTelemetry && pendingEvidence.wordCount > 0 && (
+        <p className="mt-2 px-1 text-[10px] font-mono text-ticket-grey tabular-nums">
+          Pending: {detectedSource} | {pendingEvidence.keystrokeCount} keystrokes |
+          {" "}
+          {pendingEvidence.burstCharDelta} chars burst
+        </p>
+      )}
+
+      {/* Spoken Hindi + English Confirmation Strip */}
+      <div className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-[2px] bg-pit-black border border-pit-line px-3.5 py-2.5">
+        <div className="flex items-start gap-2.5">
+          <SpeakerReadbackIcon
+            size={18}
+            className={`mt-0.5 shrink-0 ${
+              isSpeakingReadback
+                ? "text-signal-amber animate-pulse"
+                : "text-signal-emerald"
+            }`}
+          />
+          <div className="text-xs leading-relaxed">
+            <p className="text-ticket-ivory font-medium">
+              <span className="font-mono uppercase text-[10px] text-signal-emerald mr-2 tracking-wider">
+                Spoken Reply
+              </span>
+              {lastHindiReadback ||
+                "Bay 4821 is open. Talk through your neckband or tap a sample phrase below."}
+            </p>
+            {lastEnglishReadback && (
+              <p className="text-ticket-grey mt-0.5 text-[11px]">
+                {lastEnglishReadback}
+              </p>
+            )}
+            {latestTelemetry?.parsedCommand.action === "UNRECOGNIZED_NOISE" && (
+              <p className="mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[2px] text-[10px] font-mono uppercase tracking-wider bg-signal-amberDim text-signal-amber border border-signal-amber/40">
+                Noise rejected: 0 changes made to active job card.
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="shrink-0 self-end sm:self-center flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleEditLast}
+            disabled={isSpeakingReadback || !latestTelemetry}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] text-xs font-mono border transition-colors disabled:opacity-40 ${
+              isEditingLast
+                ? "bg-signal-amberDim text-signal-amber border-signal-amber/40"
+                : "text-ticket-ivory bg-pit-elevated hover:bg-pit-muted border-pit-line"
+            }`}
+            title="Load the last utterance and select it, so Wispr Flow Command Mode can rewrite the text before it is logged"
+          >
+            <UndoRewindIcon size={13} className="text-signal-amber" />
+            <span>{isEditingLast ? "Select + Dictate" : "Edit Last"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onReplayLastReadback}
+            disabled={isSpeakingReadback}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] text-xs font-mono text-ticket-ivory bg-pit-elevated hover:bg-pit-muted border border-pit-line disabled:opacity-50 transition-colors"
+          >
+            <SpeakerReadbackIcon size={13} className="text-signal-orange" />
+            <span>{isSpeakingReadback ? "Speaking..." : "Replay"}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Natural Shop-Floor Sample Phrases */}
+      <div className="mt-3 pt-3 border-t border-pit-line">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-[11px] font-mono uppercase tracking-wider text-ticket-grey">
+            Try Saying Hands-Free (or tap to test)
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          {HANDS_FREE_VOICE_DECK.map((sample) => {
+            const badgeStyle =
+              sample.tone === "orange"
+                ? "text-signal-orange border-signal-orange/30 bg-signal-orangeDim"
+                : sample.tone === "emerald"
+                ? "text-signal-emerald border-signal-emerald/30 bg-signal-emeraldDim"
+                : sample.tone === "crimson"
+                ? "text-signal-crimson border-signal-crimson/30 bg-signal-crimsonDim"
+                : "text-signal-amber border-signal-amber/30 bg-signal-amberDim";
+
+            return (
+              <button
+                key={sample.id}
+                type="button"
+                disabled={isProcessingCommand || isSpeakingReadback}
+                onClick={() => handleQuickDeckTrigger(sample.utterance)}
+                className="group text-left p-2.5 rounded-[2px] bg-pit-black hover:bg-pit-elevated border border-pit-line hover:border-ticket-dim transition-all duration-150 disabled:opacity-45"
+              >
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span
+                    className={`px-1.5 py-0.5 rounded-[2px] text-[10px] font-mono font-semibold border ${badgeStyle}`}
+                  >
+                    {sample.stepTag}
+                  </span>
+                  {sample.tone === "crimson" ? (
+                    <UndoRewindIcon
+                      size={13}
+                      className="text-signal-crimson opacity-80 group-hover:opacity-100"
+                    />
+                  ) : (
+                    <NeckbandMicIcon
+                      size={13}
+                      className="text-ticket-dim group-hover:text-signal-orange transition-colors"
+                    />
+                  )}
+                </div>
+                <p className="text-xs font-semibold text-ticket-ivory mb-0.5">
+                  {sample.label}
+                </p>
+                <p className="text-[11px] font-mono text-ticket-grey line-clamp-1">
+                  &ldquo;{sample.utterance}&rdquo;
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}

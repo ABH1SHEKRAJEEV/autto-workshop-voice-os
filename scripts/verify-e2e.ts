@@ -1,0 +1,122 @@
+import assert from "assert";
+import { parseVoiceUtteranceDeterministically } from "../src/lib/intentParser";
+import {
+  applySpokenDiagnosisAndParts,
+  applyVoiceCorrectionOrUndo,
+  settleJobCardAndArchiveHistory
+} from "../src/lib/billingEngine";
+import {
+  createSeedDatabaseState,
+  findVehicleBySpokenIdentifier
+} from "../src/lib/db";
+import {
+  buildLockedUpiPaymentPayload,
+  generateDeterministicQrMatrix
+} from "../src/lib/upiGenerator";
+
+function runEndToEndAuditSuite(): void {
+  console.log("=== AUTTO KARPATHY + PONYTAIL E2E AUDIT SUITE ===");
+
+  // 1. KAR-01: Cross-clause noun retention ("carburettor jam tha, clean kiya")
+  const parsedMultiClause = parseVoiceUtteranceDeterministically(
+    "4821 mein carburettor jam tha, clean kiya, rear brake shoe 280 rupaye aur engine oil 420 daala, agli baar chain sprocket badalna padega"
+  );
+  assert.strictEqual(parsedMultiClause.action, "LOG_DIAGNOSIS_AND_PARTS");
+  assert.strictEqual(parsedMultiClause.spokenVehicleIdentifier, "4821");
+  assert.strictEqual(parsedMultiClause.reportedSymptoms.length, 1);
+  assert.strictEqual(parsedMultiClause.advisoriesForNextVisit.length, 1);
+  assert.strictEqual(parsedMultiClause.itemsToAdd.length, 3);
+  console.log(
+    "[PASS] 1. KAR-01 Cross-Clause Noun Retention ('carburettor jam tha, clean kiya')"
+  );
+
+  // 2. Voice Undo Intent Extraction ("Arre galat, mobil oil 420 nahi 390 karo")
+  const parsedUndo = parseVoiceUtteranceDeterministically(
+    "Arre galat, mobil oil 420 nahi 390 karo"
+  );
+  assert.strictEqual(parsedUndo.action, "CORRECTION_UNDO");
+  assert.strictEqual(parsedUndo.correctedUnitPriceInr, 390);
+  console.log("[PASS] 2. Voice Undo NLU Extraction ('420 nahi 390 karo')");
+
+  // 3. WhatsApp Bill & Udhaar Split NLU Extraction
+  const parsedBill = parseVoiceUtteranceDeterministically(
+    "4821 ka report aur bill WhatsApp karo, 500 UPI aaya baaki udhaar"
+  );
+  assert.strictEqual(parsedBill.action, "SEND_WHATSAPP_BILL");
+  assert.strictEqual(parsedBill.paymentCollectedInr, 500);
+  assert.strictEqual(parsedBill.paymentMode, "MIXED");
+  console.log("[PASS] 3. WhatsApp Bill & Udhaar NLU Extraction");
+
+  // 4. KAR-02: Idempotent Settlement Guard (Re-dispatch never double-counts udhaar)
+  const state = createSeedDatabaseState();
+  const vehicle = findVehicleBySpokenIdentifier(state, "4821")!;
+  const job = state.jobCards[vehicle.activeJobCardId!];
+
+  applySpokenDiagnosisAndParts(job, {
+    rawUtterance: "rear brake shoe 280 aur mobil oil 420",
+    itemsToAdd: [
+      {
+        rawSpokenTerm: "rear brake shoe",
+        quantity: 1,
+        spokenUnitPriceInr: 280,
+        categoryHint: "PART"
+      },
+      {
+        rawSpokenTerm: "mobil oil",
+        quantity: 1,
+        spokenUnitPriceInr: 420,
+        categoryHint: "CONSUMABLE"
+      }
+    ]
+  });
+
+  applyVoiceCorrectionOrUndo(job, {
+    rawUtterance: "mobil oil 420 nahi 390 karo",
+    targetTerm: "mobil oil",
+    correctedUnitPriceInr: 390
+  });
+
+  // Total is 180 + 280 + 390 = 850. Prior vehicle udhaar is 200.
+  const firstSettle = settleJobCardAndArchiveHistory(vehicle, job, {
+    rawUtterance:
+      "4821 ka report aur bill WhatsApp karo, 500 UPI aaya baaki udhaar",
+    paymentCollectedInr: 500,
+    paymentMode: "MIXED"
+  });
+  assert.strictEqual(firstSettle.updatedVehicle.totalCumulativeUdhaarInr, 550);
+  assert.strictEqual(firstSettle.updatedVehicle.pastServiceHistory.length, 2);
+
+  // Trigger second settlement (re-dispatching WhatsApp receipt)
+  const secondSettle = settleJobCardAndArchiveHistory(vehicle, job, {
+    rawUtterance: "Re-dispatch WhatsApp bill",
+    paymentCollectedInr: 500,
+    paymentMode: "MIXED"
+  });
+  assert.strictEqual(secondSettle.updatedVehicle.totalCumulativeUdhaarInr, 550);
+  assert.strictEqual(secondSettle.updatedVehicle.pastServiceHistory.length, 2);
+  console.log(
+    "[PASS] 4. KAR-02 Idempotent WhatsApp Re-Dispatch Guard (Zero Double-Counting)"
+  );
+
+  // 5. Server-Locked NPCI UPI Payload & 25x25 Deterministic QR Matrix
+  const upi = buildLockedUpiPaymentPayload({
+    amountInr: 350,
+    vehicleRegDisplay: "KL-07-CD-4821",
+    jobId: job.jobId
+  });
+  assert.ok(upi.upiUri.startsWith("upi://pay?pa=autocraftgarage%40okaxis"));
+
+  const qr = generateDeterministicQrMatrix(upi.upiUri);
+  assert.strictEqual(qr.length, 25);
+  assert.strictEqual(qr[0].length, 25);
+  assert.strictEqual(qr[0][0], true);
+  assert.strictEqual(qr[0][24], true);
+  assert.strictEqual(qr[24][0], true);
+  console.log(
+    "[PASS] 5. LOX-03 Server-Locked UPI Payload & 25x25 QR Finder Geometry"
+  );
+
+  console.log("=== ALL E2E INVARIANTS PASSED ===");
+}
+
+runEndToEndAuditSuite();

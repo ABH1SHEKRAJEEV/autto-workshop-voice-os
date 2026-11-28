@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-color: #0B0C0E;
+  /* Subtle machined rubber workshop-mat dot texture for physical depth */
+  background-image: radial-gradient(rgba(244, 241, 234, 0.045) 1px, transparent 1px);
+  background-size: 20px 20px;
+  color: #F4F1EA;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0B0C0E;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #262B35;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #FF6B00;
+}
+
+/* Print isolation: cleanly print customer diagnostic job card without dark app chrome */
+@media print {
+  body {
+    background: #FFFFFF !important;
+    background-image: none !important;
+    color: #0B0C0E !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}

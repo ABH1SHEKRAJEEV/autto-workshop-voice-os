@@ -1,0 +1,525 @@
+import {
+  ParsedVoiceCommand,
+  ParsedVoiceCommandSchema,
+  SpokenPartOrLaborInput
+} from "@/types/autto";
+import { WORKSHOP_CATALOG } from "@/data/workshopCatalog";
+import { replaceSpokenDigitWords } from "@/lib/plateNormalizer";
+
+export const AUTTO_NLU_SYSTEM_PROMPT = `You are AUTTO's Workshop Voice NLU Parser for Indian two-wheeler and auto-rickshaw mechanics using Wispr Flow Pro hands-free.
+Your ONLY job is to convert code-mixed Hinglish, Hindi, Malayalam, Tamil, or English workshop utterances into a strict JSON object matching ParsedVoiceCommandSchema.
+
+STRICT SECURITY & DETERMINISM RULES (LOX-02):
+1. NEVER calculate bill subtotals, GST taxes, or udhaar balances. Arithmetic is handled exclusively by the deterministic billing engine.
+2. Classify 'action' into exactly one of:
+   - "REGISTER_OR_CHECK_VEHICLE": Mechanic registers a plate/phone or asks to check past history (e.g., "Gaadi KL-07-4821 customer number 98470-12345" or "Gaadi 4821 check karo").
+   - "LOG_DIAGNOSIS_AND_PARTS": Mechanic dictates symptoms, diagnostic work, replaced spare parts, labour, or next-visit warnings.
+   - "CORRECTION_UNDO": Mechanic corrects or removes a previous item (e.g., "Arre galat, oil 420 nahi 390 karo" or "Pichla item hata do").
+   - "SEND_WHATSAPP_BILL": Mechanic asks to send the diagnostic report and bill on WhatsApp and logs payment/udhaar (e.g., "4821 ka report aur bill WhatsApp karo, 500 UPI aaya baaki udhaar").
+   - "SWITCH_ACTIVE_BAY": Mechanic switches focus to another vehicle bay without adding items.
+   - "UNRECOGNIZED_NOISE": Utterance is garage static, a fragment, or contains no vehicle, phone, part, price, or workshop intent. Leave every array empty and set no identifiers.
+4. Separate diagnostic observations into:
+   - reportedSymptoms (what went wrong, e.g., "carburettor jam tha")
+   - diagnosticFindings (what was inspected/cleaned)
+   - advisoriesForNextVisit (warnings for future service, e.g., "agli baar chain sprocket badalna padega")
+5. Extract every spoken spare part, oil/consumable, or labour operation into 'itemsToAdd' with its spoken term, quantity, and explicit unit price if stated.
+6. If the mechanic says a phone number that is not a valid 10-digit Indian mobile starting with 6 to 9, set customerPhoneSpoken to null and set invalidPhoneDetected to true.
+7. If the mechanic names a custom repair with no rupee amount (e.g., "silencer welding kiya"), put the spoken term in unpricedCustomTerm and add nothing to itemsToAdd.`;
+
+const KNOWN_VEHICLE_MODELS = [
+  "pulsar",
+  "splendor",
+  "activa",
+  "jupiter",
+  "apache",
+  "bullet",
+  "classic 350",
+  "shine",
+  "unicorn",
+  "dio",
+  "access",
+  "ntorq",
+  "raider",
+  "platina",
+  "hf deluxe",
+  "auto",
+  "ape",
+  "bajaj maxima",
+  "tvs king"
+];
+
+/**
+ * Extracts a full Indian RTO plate OR a context-verified 4-digit vehicle short code (KAR-03).
+ * Never mistakes a 4-digit spare-part price ("Battery 1350 lagaya") for a vehicle plate.
+ */
+function extractSpokenVehicleIdentifier(text: string): string | null {
+  const normalizedDigits = replaceSpokenDigitWords(text).toUpperCase();
+
+  // 1. Full Indian RTO pattern (e.g., KL-07-CD-4821 or KL 07 4821)
+  const fullRtoMatch = normalizedDigits.match(
+    /\b([A-Z]{2}[\s-]*\d{1,2}[\s-]*(?:[A-Z]{1,3}[\s-]*)?\d{3,4})\b/
+  );
+  if (fullRtoMatch) {
+    return fullRtoMatch[1].replace(/\s+/g, "-");
+  }
+
+  // 2. Explicit vehicle prefix before 4 digits ("gaadi 4821", "bay 4821", "bike 1904", "auto 8812")
+  const prefixVehicleMatch = normalizedDigits.match(
+    /\b(?:GAADI|GADI|BAY|BIKE|AUTO|SCOOTER|PULSAR|ACTIVA|SPLENDOR)\s+(\d{4})\b/
+  );
+  if (prefixVehicleMatch) {
+    return prefixVehicleMatch[1];
+  }
+
+  // 3. Explicit vehicle context suffix after 4 digits ("4821 mein", "4821 ka report", "4821 check karo")
+  const suffixVehicleMatch = normalizedDigits.match(
+    /\b(\d{4})\s+(?:MEIN|ME|KA\s+REPORT|KA\s+BILL|KI\s+HISTORY|CHECK|PAR)\b/
+  );
+  if (suffixVehicleMatch) {
+    return suffixVehicleMatch[1];
+  }
+
+  // 4. Utterance is strictly a 4-digit bay code by itself (e.g., "4821")
+  const standaloneBayMatch = normalizedDigits.trim().match(/^(\d{4})$/);
+  if (standaloneBayMatch) {
+    return standaloneBayMatch[1];
+  }
+
+  return null;
+}
+
+function extractSpokenCustomerPhone(text: string): string | null {
+  const digitConverted = replaceSpokenDigitWords(text);
+  const phoneMatch = digitConverted.match(
+    /(?:\+91[\s-]*)?([6-9]\d{4}[\s-]*\d{5}|\b[6-9]\d{9}\b)/
+  );
+  if (!phoneMatch) return null;
+  return phoneMatch[1].replace(/\D/g, "");
+}
+
+export function parseVoiceUtteranceDeterministically(
+  rawUtterance: string
+): ParsedVoiceCommand {
+  const cleanText = rawUtterance.trim();
+  const lower = replaceSpokenDigitWords(cleanText).toLowerCase();
+
+  const spokenVehicleIdentifier = extractSpokenVehicleIdentifier(cleanText);
+  const customerPhoneSpoken = extractSpokenCustomerPhone(cleanText);
+
+  let vehicleModelHint: string | null = null;
+  for (const model of KNOWN_VEHICLE_MODELS) {
+    if (lower.includes(model)) {
+      vehicleModelHint = model.charAt(0).toUpperCase() + model.slice(1);
+      break;
+    }
+  }
+
+  // 1. Detect an invalid spoken customer phone number (LOX-03).
+  // A mention of a phone field with 4 to 14 digits that is NOT a valid Indian
+  // mobile number must never overwrite a stored number or create a ghost bay.
+  const phoneFieldMention = replaceSpokenDigitWords(cleanText).match(
+    /\b(?:customer\s*number|phone|whatsapp\s*number|mobile)\b[^\d]{0,12}((?:\+?\d[\d\s-]{2,16}\d))/i
+  );
+  const mentionedPhoneDigits = phoneFieldMention
+    ? phoneFieldMention[1].replace(/\D/g, "")
+    : "";
+  const invalidPhoneDetected =
+    mentionedPhoneDigits.length >= 4 &&
+    mentionedPhoneDigits.length <= 14 &&
+    customerPhoneSpoken === null;
+
+  // 1. Detect CORRECTION_UNDO
+  const notPricePattern = lower.match(
+    /(\d{2,5})\s*(?:nahi|nahin|ke\s*bajaye|ki\s*jagah)\s*(\d{2,5})/
+  );
+  const isUndoKeyword =
+    /\b(arre\s*galat|galat\s*ho|pichla\s*item\s*hatao|pichla\s*item\s*hata\s*do|pichla\s*hatao|pichla\s*hata\s*do|last\s*item\s*hatao|cancel\s*last|undo|hata\s*do|hatao)\b/.test(
+      lower
+    );
+
+  if (notPricePattern || isUndoKeyword) {
+    const correctedUnitPriceInr = notPricePattern
+      ? Number(notPricePattern[2])
+      : null;
+    const removeLastItem =
+      !notPricePattern &&
+      /\b(hatao|hata\s*do|cancel|remove|undo)\b/.test(lower);
+
+    let correctionTargetTerm: string | null = null;
+    for (const sku of WORKSHOP_CATALOG) {
+      for (const alias of sku.slangAliases) {
+        if (lower.includes(alias.toLowerCase())) {
+          correctionTargetTerm = alias;
+          break;
+        }
+      }
+      if (correctionTargetTerm) break;
+    }
+
+    return ParsedVoiceCommandSchema.parse({
+      action: "CORRECTION_UNDO",
+      spokenVehicleIdentifier,
+      vehicleModelHint,
+      correctionTargetTerm,
+      correctedUnitPriceInr,
+      removeLastItem
+    });
+  }
+
+  // 2. Detect SEND_WHATSAPP_BILL
+  const isBillDispatch =
+    /\b(whatsapp\s*karo|bill\s*bhejo|bill\s*bhej\s*do|report\s*aur\s*bill|bill\s*whatsapp|pakka\s*karo|send\s*bill)\b/.test(
+      lower
+    );
+
+  if (isBillDispatch) {
+    let paymentCollectedInr: number | null = null;
+    const paidMatch = lower.match(
+      /(\d{2,6})\s*(?:rupaye\s*)?(?:upi|cash|nagad|jama|aaya|paid|mila|de\s*diya)/
+    );
+    const reversePaidMatch = lower.match(
+      /(?:upi|cash|nagad|jama)\s*(\d{2,6})/
+    );
+
+    if (paidMatch) {
+      paymentCollectedInr = Number(paidMatch[1]);
+    } else if (reversePaidMatch) {
+      paymentCollectedInr = Number(reversePaidMatch[1]);
+    }
+
+    let paymentMode: "UPI" | "CASH" | "MIXED" | "UDHAAR_ONLY" = "UPI";
+    if (
+      lower.includes("udhaar") ||
+      lower.includes("udhar") ||
+      lower.includes("baaki")
+    ) {
+      paymentMode =
+        paymentCollectedInr && paymentCollectedInr > 0
+          ? "MIXED"
+          : "UDHAAR_ONLY";
+    } else if (lower.includes("cash") || lower.includes("nagad")) {
+      paymentMode = "CASH";
+    }
+
+    return ParsedVoiceCommandSchema.parse({
+      action: "SEND_WHATSAPP_BILL",
+      spokenVehicleIdentifier,
+      vehicleModelHint,
+      customerPhoneSpoken,
+      paymentCollectedInr,
+      paymentMode
+    });
+  }
+
+  // 3. Extract symptoms, diagnostic findings, next-visit advisories, and parts/labour
+  const reportedSymptoms: string[] = [];
+  const diagnosticFindings: string[] = [];
+  const advisoriesForNextVisit: string[] = [];
+  const itemsToAdd: SpokenPartOrLaborInput[] = [];
+
+  const clauses = cleanText
+    .split(/,|;|\baur\b|\band\b|\bphir\b/i)
+    .map((c) => c.trim())
+    .filter(Boolean);
+
+  // KAR-01: Retain last mentioned mechanical subject across comma-split clauses
+  let lastMechanicalSubject = "";
+  let unpricedCustomTerm: string | null = null;
+
+  for (const clause of clauses) {
+    const rawClauseLower = replaceSpokenDigitWords(clause).toLowerCase();
+
+    const isStandaloneActionVerb =
+      /^(?:clean\s*kiya|saaf\s*kiya|clean\s*kar\s*do|tune\s*kiya|set\s*kiya|repair\s*kiya|banaya)$/i.test(
+        rawClauseLower
+      );
+    const clauseLower =
+      isStandaloneActionVerb && lastMechanicalSubject
+        ? `${lastMechanicalSubject} ${rawClauseLower}`
+        : rawClauseLower;
+
+    const subjectMatch = rawClauseLower.match(
+      /\b(carburettor|carburetor|throttle\s*body|shocker|fork|tappet|tapit|brake|clutch)\b/
+    );
+    if (subjectMatch) {
+      lastMechanicalSubject = subjectMatch[1];
+    }
+
+    // Check if clause is a next-visit advisory
+    if (
+      /\b(agli\s*baar|agli\s*service|next\s*service|next\s*time|badalna\s*padega|check\s*karna\s*padega|warning)\b/.test(
+        clauseLower
+      )
+    ) {
+      advisoriesForNextVisit.push(
+        clause.replace(/^\d{4}\s*(?:mein|me)?\s*/i, "").trim()
+      );
+      continue;
+    }
+
+    // Check if clause is a symptom
+    if (
+      /\b(jam\s*tha|band\s*tha|leak\s*tha|awaz|squeal|misfire|starting\s*problem|tight\s*tha|khatam\s*tha)\b/.test(
+        clauseLower
+      )
+    ) {
+      reportedSymptoms.push(
+        clause.replace(/^\d{4}\s*(?:mein|me)?\s*/i, "").trim()
+      );
+    }
+
+    // Match against catalog SKU aliases with ARG-01 Spoken Quantity Extraction
+    let matchedSkuInClause = false;
+    for (const sku of WORKSHOP_CATALOG) {
+      for (const alias of sku.slangAliases) {
+        const aliasLower = alias.toLowerCase();
+        const aliasIndex = clauseLower.indexOf(aliasLower);
+        if (aliasIndex !== -1) {
+          const prefixSlice = clauseLower.slice(
+            Math.max(0, aliasIndex - 14),
+            aliasIndex
+          );
+          const qtyPrefixMatch = prefixSlice.match(
+            /\b([1-9]|1[0-2])\s*(?:piece|pcs|nag|set)?\s*$/
+          );
+          const extractedQuantity = qtyPrefixMatch
+            ? Number(qtyPrefixMatch[1])
+            : 1;
+
+          const suffixSlice = clauseLower.slice(aliasIndex + aliasLower.length);
+          const priceNumbers = Array.from(
+            suffixSlice.matchAll(/\b(\d{2,5})\b/g)
+          )
+            .map((m) => Number(m[1]))
+            .filter(
+              (num) =>
+                String(num) !== spokenVehicleIdentifier &&
+                num >= 20 &&
+                num <= 50000
+            );
+
+          const spokenPrice =
+            priceNumbers.length > 0
+              ? priceNumbers[priceNumbers.length - 1]
+              : null;
+
+          itemsToAdd.push({
+            rawSpokenTerm: alias,
+            quantity: extractedQuantity,
+            spokenUnitPriceInr: spokenPrice,
+            categoryHint: sku.category
+          });
+
+          if (sku.category === "LABOUR") {
+            diagnosticFindings.push(`Completed: ${sku.canonicalName}`);
+          }
+          matchedSkuInClause = true;
+          break;
+        }
+      }
+      if (matchedSkuInClause) break;
+    }
+
+    // PAT-03 Ad-Hoc Item Fallback for unlisted custom jobs with an explicit INR price
+    if (!matchedSkuInClause) {
+      const adHocMatch = clauseLower.match(
+        /([a-zA-Z\s]{3,45}?)\s+(\d{2,5})(?:\s*(?:rupaye|rupay|rs|inr|ka))?(?:\s+(?:daala|lagaya|kiya|hua|banaya))?$/i
+      );
+      if (adHocMatch) {
+        const rawTerm = adHocMatch[1]
+          .replace(/\b(gaadi|mein|me|aur|daala|lagaya|kiya)\b/gi, "")
+          .trim();
+        const priceVal = Number(adHocMatch[2]);
+
+        if (
+          rawTerm.length >= 3 &&
+          priceVal >= 20 &&
+          priceVal <= 50000 &&
+          String(priceVal) !== spokenVehicleIdentifier &&
+          !rawTerm.includes("customer") &&
+          !rawTerm.includes("number")
+        ) {
+          itemsToAdd.push({
+            rawSpokenTerm: rawTerm,
+            quantity: 1,
+            spokenUnitPriceInr: priceVal,
+            categoryHint: "LABOUR"
+          });
+        }
+      } else if (!unpricedCustomTerm) {
+        // Unpriced custom job, e.g. "4821 mein silencer welding kiya".
+        // Captured so the API can ask for the rupee amount instead of
+        // silently logging a Rs 0 line item.
+        const unpricedMatch = clauseLower.match(
+          /([a-zA-Z\s]{3,40}?)\s+(welding|repair|kaam|setting|fitting|replacement)\b\s*(?:kiya|hua|karna|lagaya|banaya)?\s*$/i
+        );
+        if (unpricedMatch) {
+          const cleanSubject = unpricedMatch[1]
+            .replace(/^\s*\d{3,4}\s*/, " ")
+            .replace(/\b(gaadi|gadi|mein|me|aur)\b/gi, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+          const cleanTerm = `${cleanSubject} ${unpricedMatch[2]}`.trim();
+
+          if (cleanTerm.length >= 4 && !/\d/.test(cleanTerm)) {
+            unpricedCustomTerm = cleanTerm;
+          }
+        }
+      }
+    }
+  }
+
+  // 4. Decide the action with a strict recovery-first fallback order.
+  const isCheckOrRegisterKeyword =
+    /\b(check\s*karo|history\s*batao|customer\s*number|nayi\s*gaadi|register|kholo)\b/.test(
+      lower
+    );
+
+  // (a) Invalid phone mentioned: ask again, never touch the stored number.
+  if (invalidPhoneDetected && itemsToAdd.length === 0) {
+    return ParsedVoiceCommandSchema.parse({
+      action: "REGISTER_OR_CHECK_VEHICLE",
+      spokenVehicleIdentifier,
+      vehicleModelHint,
+      customerPhoneSpoken: null,
+      invalidPhoneDetected: true
+    });
+  }
+
+  // (b) Unpriced custom job: must resolve BEFORE the bay-only fallback so
+  // "4821 mein silencer welding kiya" is not misread as a history check.
+  if (unpricedCustomTerm && itemsToAdd.length === 0) {
+    return ParsedVoiceCommandSchema.parse({
+      action: "LOG_DIAGNOSIS_AND_PARTS",
+      spokenVehicleIdentifier,
+      vehicleModelHint,
+      reportedSymptoms,
+      diagnosticFindings,
+      advisoriesForNextVisit,
+      itemsToAdd,
+      unpricedCustomTerm
+    });
+  }
+
+  if (
+    (isCheckOrRegisterKeyword || customerPhoneSpoken !== null) &&
+    itemsToAdd.length === 0 &&
+    reportedSymptoms.length === 0 &&
+    advisoriesForNextVisit.length === 0
+  ) {
+    return ParsedVoiceCommandSchema.parse({
+      action: "REGISTER_OR_CHECK_VEHICLE",
+      spokenVehicleIdentifier,
+      vehicleModelHint,
+      customerPhoneSpoken
+    });
+  }
+
+  if (
+    itemsToAdd.length === 0 &&
+    reportedSymptoms.length === 0 &&
+    diagnosticFindings.length === 0 &&
+    advisoriesForNextVisit.length === 0 &&
+    spokenVehicleIdentifier
+  ) {
+    return ParsedVoiceCommandSchema.parse({
+      action: "REGISTER_OR_CHECK_VEHICLE",
+      spokenVehicleIdentifier,
+      vehicleModelHint,
+      customerPhoneSpoken
+    });
+  }
+
+  // (c) Nothing usable was heard: garage noise, not a zero-rupee job card.
+  if (
+    spokenVehicleIdentifier === null &&
+    customerPhoneSpoken === null &&
+    itemsToAdd.length === 0 &&
+    reportedSymptoms.length === 0 &&
+    diagnosticFindings.length === 0 &&
+    advisoriesForNextVisit.length === 0 &&
+    !invalidPhoneDetected &&
+    !unpricedCustomTerm
+  ) {
+    return ParsedVoiceCommandSchema.parse({ action: "UNRECOGNIZED_NOISE" });
+  }
+
+  return ParsedVoiceCommandSchema.parse({
+    action: "LOG_DIAGNOSIS_AND_PARTS",
+    spokenVehicleIdentifier,
+    vehicleModelHint,
+    customerPhoneSpoken,
+    reportedSymptoms,
+    diagnosticFindings,
+    advisoriesForNextVisit,
+    itemsToAdd
+  });
+}
+
+export async function parseWorkshopVoiceCommand(
+  rawUtterance: string
+): Promise<{
+  parsed: ParsedVoiceCommand;
+  engineUsed: "GEMINI_STRUCTURED_NLU" | "DETERMINISTIC_HINGLISH_ENGINE";
+  latencyMs: number;
+}> {
+  const startTime = Date.now();
+  const geminiKey = process.env.GEMINI_API_KEY;
+
+  if (
+    geminiKey &&
+    geminiKey !== "your_server_side_gemini_api_key_here" &&
+    geminiKey.length > 15
+  ) {
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: AUTTO_NLU_SYSTEM_PROMPT }]
+            },
+            contents: [
+              {
+                role: "user",
+                parts: [{ text: rawUtterance }]
+              }
+            ],
+            generationConfig: {
+              temperature: 0.1,
+              responseMimeType: "application/json"
+            }
+          }),
+          signal: AbortSignal.timeout(3500)
+        }
+      );
+
+      if (response.ok) {
+        const data = await response.json();
+        const rawJsonText =
+          data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        if (rawJsonText) {
+          const validated = ParsedVoiceCommandSchema.parse(
+            JSON.parse(rawJsonText)
+          );
+          return {
+            parsed: validated,
+            engineUsed: "GEMINI_STRUCTURED_NLU",
+            latencyMs: Date.now() - startTime
+          };
+        }
+      }
+    } catch {
+      // Fall through cleanly to deterministic Hinglish engine
+    }
+  }
+
+  const deterministicResult = parseVoiceUtteranceDeterministically(rawUtterance);
+  return {
+    parsed: deterministicResult,
+    engineUsed: "DETERMINISTIC_HINGLISH_ENGINE",
+    latencyMs: Math.max(4, Date.now() - startTime)
+  };
+}
