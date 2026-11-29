@@ -18,16 +18,16 @@ import {
 
 const CLOUD_VOICE_NOT_CONFIGURED = "CLOUD_VOICE_NOT_CONFIGURED";
 const CLOUD_VOICE_REJECTED = "CLOUD_VOICE_REJECTED";
+const CLOUD_VOICE_TERMS_REQUIRED = "CLOUD_VOICE_TERMS_REQUIRED";
 const CLOUD_VOICE_UNAVAILABLE = "CLOUD_VOICE_UNAVAILABLE";
 const CLOUD_VOICE_BAD_REQUEST = "CLOUD_VOICE_BAD_REQUEST";
 
 const MAX_SPOKEN_CHARS = 240;
 const MAX_CLOUD_CALLS_PER_MINUTE = 40;
 
-/** The provider renamed its TTS models; try the current one, then the old one. */
+/** Groq serves one English speech model today; the older one is decommissioned. */
 const SPEECH_ATTEMPTS: Array<{ model: string; voice: string }> = [
-  { model: "canopylabs/orpheus-v1-english", voice: "troy" },
-  { model: "playai-tts", voice: "Fritz-PlayAI" }
+  { model: "canopylabs/orpheus-v1-english", voice: "troy" }
 ];
 
 type SpeechAttempt = (typeof SPEECH_ATTEMPTS)[number];
@@ -180,6 +180,27 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       }
 
       if (!upstream.ok) {
+        // A one-time terms acceptance is not a broken key, and saying "key
+        // rejected" for it would send the user to fix the wrong thing.
+        let errorCode = "";
+        try {
+          const payload = (await upstream.json()) as {
+            error?: { code?: string };
+          };
+          errorCode = payload?.error?.code || "";
+        } catch {
+          errorCode = "";
+        }
+
+        if (errorCode === "model_terms_required") {
+          return refusal(
+            503,
+            CLOUD_VOICE_TERMS_REQUIRED,
+            "Accept the Orpheus model terms in the Groq console once, then reload" +
+              " this page. Browser voice is speaking until then."
+          );
+        }
+
         lastReason = CLOUD_VOICE_UNAVAILABLE;
         continue;
       }

@@ -51,14 +51,14 @@ Wispr Flow has no public API. It types into whatever field holds focus, so AUTTO
 2. Dictate or click `1. CHECK HISTORY` for KL-07-CD-4821 and hear the returning-vehicle briefing (last visit Rs 1240, prior udhaar Rs 200).
 3. Click `2. LOG REPAIR` for carburettor, brake shoe, spark plugs and oil. The job card lands on **Rs 1240** (180 labour + 280 + 360 + 420 parts) with the GST split and udhaar untouched.
 4. Click `3. VOICE UNDO`, then `Edit Last` to show a Command Mode style correction. The oil drops 420 to 390, so the job total becomes **Rs 1210**.
-5. Click `4. WHATSAPP BILL`, then review the WhatsApp receipt drawer and UPI QR. Rs 600 collected leaves Rs 610 on this job, so `Shop Khata` shows **Rs 810** (610 new + 200 prior) with a UPI reminder link for the debtor.
+5. Click `4. WHATSAPP BILL`, then review the WhatsApp receipt drawer and UPI QR. Rs 600 collected leaves Rs 610 on this job, so `Shop Khata` shows **Rs 960** (610 new + 200 prior on 4821, plus the seeded 150 on 8812) with a UPI reminder link for the debtor.
 
 Failure recovery is demoable too: `Test Noise` (under `tools`) rejects garage static with zero database writes, a malformed customer number is refused instead of overwriting a stored phone, and an unpriced custom job asks for the rupee amount.
 
 ## 6. Verification
 
 ```bash
-npm run test:all   # 6 core + 6 E2E + 31 stress + 11 guardrail + 7 cloud voice checks
+npm run test:all   # 6 core + 6 E2E + 31 stress + 11 guardrail + 8 cloud voice checks
 npm run build
 ```
 
@@ -68,7 +68,7 @@ Coverage includes RTO and phone fuzzing, spoken quantity extraction, cross-claus
 
 | Path | Responsibility |
 | --- | --- |
-| `src/lib/intentParser.ts` | Gemini structured NLU with a deterministic Hinglish fallback, 6-action contract |
+| `src/lib/intentParser.ts` | Gemini or Groq structured NLU, shape-coerced, with a deterministic Hinglish fallback and a 6-action contract |
 | `src/lib/billingEngine.ts` | GST inclusive splits, udhaar balances, voice undo (never touched by the LLM) |
 | `src/lib/upiGenerator.ts` | Server-locked NPCI UPI URI and deterministic 25x25 QR matrix |
 | `src/lib/db.ts` | JSON workshop database, seed floor, history recall briefing |

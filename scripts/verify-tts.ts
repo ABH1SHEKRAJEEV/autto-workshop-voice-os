@@ -17,6 +17,7 @@ function check(name: string, fn: () => Promise<void> | void): Promise<void> {
 const STUB_KEY = "gsk_stub_key_for_tts_guardrails_only_1234";
 let upstreamCalls = 0;
 let upstreamStatus = 200;
+let upstreamErrorBody = JSON.stringify({ error: { message: "invalid_api_key" } });
 const stubAudio = Buffer.from("RIFF____WAVEfmt stub audio bytes", "utf8");
 
 function installFetchStub(): void {
@@ -28,7 +29,7 @@ function installFetchStub(): void {
     );
     upstreamCalls += 1;
     if (upstreamStatus !== 200) {
-      return new Response(JSON.stringify({ error: { message: "invalid_api_key" } }), {
+      return new Response(upstreamErrorBody, {
         status: upstreamStatus,
         headers: { "Content-Type": "application/json" }
       });
@@ -110,6 +111,23 @@ async function main(): Promise<void> {
     assert.strictEqual(res.status, 200);
     assert.strictEqual(res.headers.get("x-autto-voice"), "cache");
     assert.strictEqual(upstreamCalls, 0, "cache miss would bill a second request");
+  });
+
+  await check("A one-time terms acceptance is named, not blamed on the key", async () => {
+    process.env.GROQ_API_KEY = STUB_KEY;
+    upstreamCalls = 0;
+    upstreamStatus = 400;
+    upstreamErrorBody = JSON.stringify({
+      error: { code: "model_terms_required", message: "model terms" }
+    });
+    const res = await speak("Bay 1904 khul gaya.");
+    const body = (await res.json()) as { reason: string; error: string };
+    assert.strictEqual(res.status, 503);
+    assert.strictEqual(body.reason, "CLOUD_VOICE_TERMS_REQUIRED");
+    assert.ok(/Orpheus/.test(body.error), "message must name what to accept");
+    assert.strictEqual(upstreamCalls, 1);
+    upstreamStatus = 200;
+    upstreamErrorBody = JSON.stringify({ error: { message: "invalid_api_key" } });
   });
 
   await check("A rejected key costs one request, then backs off", async () => {

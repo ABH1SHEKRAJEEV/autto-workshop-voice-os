@@ -24,7 +24,10 @@ STRICT SECURITY & DETERMINISM RULES (LOX-02):
    - advisoriesForNextVisit (warnings for future service, e.g., "agli baar chain sprocket badalna padega")
 5. Extract every spoken spare part, oil/consumable, or labour operation into 'itemsToAdd' with its spoken term, quantity, and explicit unit price if stated.
 6. If the mechanic says a phone number that is not a valid 10-digit Indian mobile starting with 6 to 9, set customerPhoneSpoken to null and set invalidPhoneDetected to true.
-7. If the mechanic names a custom repair with no rupee amount (e.g., "silencer welding kiya"), put the spoken term in unpricedCustomTerm and add nothing to itemsToAdd.`;
+7. If the mechanic names a custom repair with no rupee amount (e.g., "silencer welding kiya"), put the spoken term in unpricedCustomTerm and add nothing to itemsToAdd.
+
+EXACT JSON KEYS (use these names, no synonyms, no extra keys):
+{"action":string,"spokenVehicleIdentifier":string|null,"vehicleModelHint":string|null,"customerPhoneSpoken":string|null,"customerNameSpoken":string|null,"reportedSymptoms":string[],"diagnosticFindings":string[],"advisoriesForNextVisit":string[],"itemsToAdd":[{"rawSpokenTerm":string,"quantity":number,"spokenUnitPriceInr":number|null,"categoryHint":"PART"|"CONSUMABLE"|"LABOUR"|null}],"correctionTargetTerm":string|null,"correctedUnitPriceInr":number|null,"removeLastItem":boolean,"paymentCollectedInr":number|null,"paymentMode":"UPI"|"CASH"|"CARD"|null,"invalidPhoneDetected":boolean,"unpricedCustomTerm":string|null}`;
 
 const KNOWN_VEHICLE_MODELS = [
   "pulsar",
@@ -459,6 +462,82 @@ export function parseVoiceUtteranceDeterministically(
 // If the Groq key is rejected, stop paying the timeout on every sentence.
 let groqDisabledUntil = 0;
 
+/**
+ * Models rename one key by a word (term for rawSpokenTerm, vehiclePlate for
+ * spokenVehicleIdentifier) and the whole structured answer was thrown away.
+ * Normalise the shape first, then let the strict schema have the final word:
+ * anything genuinely out of contract still falls back to the deterministic
+ * engine, and the money guard below still runs on whatever survives.
+ */
+function coerceNluShape(value: unknown): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const source = value as Record<string, unknown>;
+  const out: Record<string, unknown> = { ...source };
+
+  const adopt = (target: string, candidates: string[]) => {
+    if (out[target] !== undefined && out[target] !== null) return;
+    for (const key of candidates) {
+      const found = source[key];
+      if (typeof found === "string" && found.trim()) {
+        out[target] = found.trim();
+        return;
+      }
+    }
+  };
+
+  adopt("spokenVehicleIdentifier", [
+    "vehiclePlate",
+    "vehicleReg",
+    "vehicleNumber",
+    "vehicleIdentifier",
+    "spokenIdentifier",
+    "plate"
+  ]);
+  adopt("customerPhoneSpoken", ["customerPhone", "customerPhoneNumber", "phone"]);
+  adopt("customerNameSpoken", ["customerName"]);
+  adopt("correctionTargetTerm", ["correctionTarget", "correctionTerm"]);
+
+  if (
+    out.unpricedCustomTerm !== null &&
+    typeof out.unpricedCustomTerm === "object"
+  ) {
+    const first = Array.isArray(out.unpricedCustomTerm)
+      ? out.unpricedCustomTerm.find((entry) => typeof entry === "string")
+      : null;
+    out.unpricedCustomTerm = typeof first === "string" ? first : null;
+  }
+
+  if (Array.isArray(out.itemsToAdd)) {
+    out.itemsToAdd = (out.itemsToAdd as unknown[]).map((item) => {
+      if (!item || typeof item !== "object") return item;
+      const row: Record<string, unknown> = { ...(item as Record<string, unknown>) };
+      const hint = typeof row.categoryHint === "string" ? row.categoryHint.toUpperCase() : "";
+      if (hint) {
+        row.categoryHint =
+          hint === "PART" || hint === "CONSUMABLE" || hint === "LABOUR"
+            ? hint
+            : hint === "LABOR"
+            ? "LABOUR"
+            : hint === "OIL" || hint === "LUBRICANT" || hint === "FLUID"
+            ? "CONSUMABLE"
+            : null;
+      }
+      if (typeof row.rawSpokenTerm !== "string" || !row.rawSpokenTerm.trim()) {
+        for (const key of ["term", "spokenTerm", "rawTerm", "name", "item", "description"]) {
+          const found = row[key];
+          if (typeof found === "string" && found.trim()) {
+            row.rawSpokenTerm = found.trim();
+            break;
+          }
+        }
+      }
+      return row;
+    });
+  }
+
+  return out;
+}
+
 export async function parseWorkshopVoiceCommand(
   rawUtterance: string
 ): Promise<{
@@ -508,7 +587,7 @@ export async function parseWorkshopVoiceCommand(
           data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
         if (rawJsonText) {
           const validated = ParsedVoiceCommandSchema.parse(
-            JSON.parse(rawJsonText)
+            coerceNluShape(JSON.parse(rawJsonText))
           );
           return {
             parsed: validated,
@@ -540,9 +619,12 @@ export async function parseWorkshopVoiceCommand(
             Authorization: `Bearer ${groqKey}`
           },
           body: JSON.stringify({
-            model: "llama-3.3-70b-versatile",
+            // Llama 3.3 70B left the free plan, so this asks for the model that
+            // is actually served today. Low reasoning effort keeps the 6s budget.
+            model: "openai/gpt-oss-120b",
             temperature: 0,
             max_tokens: 900,
+            reasoning_effort: "low",
             response_format: { type: "json_object" },
             messages: [
               {
@@ -571,7 +653,9 @@ export async function parseWorkshopVoiceCommand(
         const groqData = await groqResponse.json();
         const groqText = groqData?.choices?.[0]?.message?.content || "";
         if (groqText) {
-          const validated = ParsedVoiceCommandSchema.parse(JSON.parse(groqText));
+          const validated = ParsedVoiceCommandSchema.parse(
+            coerceNluShape(JSON.parse(groqText))
+          );
           const spokenDigits = new Set((rawUtterance.match(/\d+/g) || []).map((d) => Number(d)));
           const hindiNumbers: Record<string, number> = {
             ek: 1, do: 2, teen: 3, char: 4, panch: 5, chhe: 6, saat: 7, aath: 8, nau: 9, das: 10
