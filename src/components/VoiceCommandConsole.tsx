@@ -145,6 +145,31 @@ interface SpeechRecognitionLike extends EventTarget {
 
 type SpeechRecognitionConstructorLike = new () => SpeechRecognitionLike;
 
+/**
+ * A silent failure is the worst failure: the badge said "listening" while Chrome
+ * had already given up. Every error the speech service can raise now becomes a
+ * sentence a mechanic can act on.
+ */
+function describeMicFailure(error?: string): string | null {
+  switch (error) {
+    case "not-allowed":
+    case "service-not-allowed":
+      return "Mic blocked. Open the padlock in the address bar, allow Microphone, then press Mic again.";
+    case "audio-capture":
+      return "No microphone found. Windows Settings, Sound, Input: pick your neckband, then press Mic again.";
+    case "network":
+      return "Chrome's speech service is unreachable. It needs internet; a VPN or firewall can block it. Wispr Flow still works.";
+    case "language-not-supported":
+      return "This browser has no speech model for en-IN. Use Chrome or Edge, or dictate with Wispr Flow.";
+    case "aborted":
+      return null;
+    case "no-speech":
+      return null;
+    default:
+      return error ? `Mic stopped: ${error}.` : null;
+  }
+}
+
 interface SpeechCapableWindow extends Window {
   SpeechRecognition?: SpeechRecognitionConstructorLike;
   webkitSpeechRecognition?: SpeechRecognitionConstructorLike;
@@ -177,6 +202,7 @@ export function VoiceCommandConsole({
   const [isEditingLast, setIsEditingLast] = useState(false);
   const [isListeningMic, setIsListeningMic] = useState(false);
   const [micSupported, setMicSupported] = useState(false);
+  const [micNotice, setMicNotice] = useState<string | null>(null);
   // Wake word, deck and tools are opt-in so a first-timer sees one primary action.
   const [wakeEnabled, setWakeEnabled] = useState(false);
   const [wakeSupported, setWakeSupported] = useState(false);
@@ -238,6 +264,10 @@ export function VoiceCommandConsole({
       speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
     if (!RecognitionCtor) {
       setMicSupported(false);
+      // A disabled button with no reason is a dead end. Say what to use instead.
+      setMicNotice(
+        "This browser has no speech engine. Chrome or Edge can use the built-in mic, or dictate with Wispr Flow."
+      );
       return;
     }
 
@@ -272,9 +302,19 @@ export function VoiceCommandConsole({
       setInputText(cleanTranscript);
     };
     recognition.onerror = (event: { error?: string }) => {
-      // A missing permission is a real stop. Anything else (no-speech, aborted,
-      // network hiccup) should keep the session alive instead of dropping it.
-      if (event && event.error === "not-allowed") {
+      const notice = describeMicFailure(event?.error);
+      if (notice) setMicNotice(notice);
+
+      // A missing permission, a missing device, a blocked speech service or a
+      // bad language are real stops. Anything else (no-speech, aborted, network
+      // hiccup) should keep the session alive instead of dropping it.
+      const fatal =
+        event?.error === "not-allowed" ||
+        event?.error === "service-not-allowed" ||
+        event?.error === "audio-capture" ||
+        event?.error === "language-not-supported" ||
+        event?.error === "network";
+      if (fatal) {
         micSessionRef.current = false;
         setIsListeningMic(false);
       }
@@ -320,24 +360,67 @@ export function VoiceCommandConsole({
   // the mechanic never touches glass. Deliberately not bare "auto": that word is
   // spoken constantly in a garage (auto-rickshaw), and this page has to stay
   // trustworthy in a noisy bay.
-  const startListeningSession = () => {
+  /**
+   * Opens the device once before handing over to the speech service, so "no mic"
+   * and "no permission" are reported as themselves instead of as silence.
+   */
+  const beginMicSession = () => {
     const recognition = recognitionRef.current;
-    if (!recognition || isSpeakingReadback) return;
-    if (!micSessionRef.current) {
+    if (!recognition || isSpeakingReadback || micSessionRef.current) return;
+
+    const begin = () => {
+      if (micSessionRef.current) return;
       try {
         micSessionRef.current = true;
         recognition.start();
         setIsListeningMic(true);
+        setMicNotice(null);
       } catch {
         micSessionRef.current = false;
+        setIsListeningMic(false);
+        setMicNotice(
+          "The speech engine did not start. Press Mic once more, and make sure Chrome or Edge has microphone permission."
+        );
       }
+    };
+
+    const devices = navigator.mediaDevices;
+    if (!devices || typeof devices.getUserMedia !== "function") {
+      begin();
+      return;
     }
+
+    devices
+      .getUserMedia({ audio: true })
+      .then((stream) => {
+        stream.getTracks().forEach((track) => track.stop());
+        begin();
+      })
+      .catch(() => {
+        micSessionRef.current = false;
+        setIsListeningMic(false);
+        setMicNotice(
+          "No microphone permission or no device. Allow Microphone in the padlock menu and pick an input in Windows Sound settings, then press Mic again."
+        );
+      });
+  };
+
+  const startListeningSession = () => {
+    beginMicSession();
     inputRef.current?.focus();
   };
 
   useEffect(() => {
     wakeEnabledRef.current = wakeEnabled;
   }, [wakeEnabled]);
+
+  // A mic problem that has been fixed should not keep shouting. The sentence
+  // stays long enough to read, then the bar goes back to its normal state.
+  useEffect(() => {
+    if (!micNotice) return;
+    const timer = window.setTimeout(() => setMicNotice(null), 12000);
+    return () => window.clearTimeout(timer);
+  }, [micNotice]);
 
   useEffect(() => {
     if (!micSupported) return;
@@ -592,14 +675,8 @@ export function VoiceCommandConsole({
       setIsListeningMic(false);
       return;
     }
-    try {
-      micSessionRef.current = true;
-      recognition.start();
-      setIsListeningMic(true);
-    } catch {
-      micSessionRef.current = false;
-      setIsListeningMic(false);
-    }
+    beginMicSession();
+    inputRef.current?.focus();
   };
 
   const circleCircumference = 87.96;
@@ -643,6 +720,16 @@ export function VoiceCommandConsole({
               {activeVehicleRegDisplay}
             </strong>
           </span>
+
+          {micNotice && (
+            <span
+              role="status"
+              title={micNotice}
+              className="inline-flex max-w-[420px] items-center gap-1.5 px-2.5 py-1 rounded-[2px] text-[11px] font-mono bg-signal-amberDim text-signal-amber border border-signal-amber/40"
+            >
+              {micNotice}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
