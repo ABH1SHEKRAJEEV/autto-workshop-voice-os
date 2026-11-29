@@ -12,7 +12,9 @@ export type WorkshopEarconType =
 type EchoGuardListener = (isLocked: boolean) => void;
 
 const ECHO_GUARD_TAIL_MS = 400; // PAT-04 post-speech reverb decay buffer
-const MAX_TTS_LOCK_WATCHDOG_MS = 9000; // Safety release if browser TTS stalls
+// Full readbacks run about 18 seconds of audio, so the guard must outlast the
+// clip. Releasing early would let the wake word hear our own voice.
+const MAX_TTS_LOCK_WATCHDOG_MS = 30000; // Safety release if browser TTS stalls
 
 let isEchoGuardLocked = false;
 let tailTimer: ReturnType<typeof setTimeout> | null = null;
@@ -307,25 +309,33 @@ function selectPreferredIndianVoice(
   return ranked[0] || null;
 }
 
-// Strip part codes, parentheticals and trailing explanation. A mechanic needs the
-// number and the bay, not the SKU string read out loud.
+// Speak the whole readback. Only a hard cap survives, because the route and the
+// sidecar both reject text over 400 characters; 380 leaves room for "Rs" growing
+// into "rupaye". Cutting at a sentence boundary keeps the last words readable.
+const MAX_SPOKEN_CHARS = 380;
+
 function compactForSpeech(text: string, english: boolean): string {
-  let out = text
-    .replace(/\([^)]*\)/g, " ")
+  const cleaned = text
+    // Keep what is inside the brackets: "(Rs 680)" is money the mechanic needs,
+    // while dropping the brackets alone keeps the sentence readable.
+    .replace(/[()]/g, " ")
     .replace(/\s+/g, " ")
     .replace(/\s+([.,])/g, "$1")
-    .trim();
-  const firstSentence = out.split(/(?<=\.)\s/)[0];
-  if (firstSentence && firstSentence.length >= 30) out = firstSentence;
-  if (out.length > 130) {
-    const cut = out.slice(0, 130);
-    out = cut.slice(0, cut.lastIndexOf(" ")) + ".";
-  }
-  out = out
     .replace(/(^|\s)Rs\.?\s*/g, (_m, lead) => lead + (english ? "rupees " : "rupaye "))
     .replace(/HSN.*$/i, "")
     .trim();
-  return out;
+
+  if (cleaned.length <= MAX_SPOKEN_CHARS) return cleaned;
+
+  const cut = cleaned.slice(0, MAX_SPOKEN_CHARS);
+  const sentenceEnd = Math.max(
+    cut.lastIndexOf(". "),
+    cut.lastIndexOf("? "),
+    cut.lastIndexOf("! ")
+  );
+  const boundary =
+    sentenceEnd > 120 ? sentenceEnd + 1 : cut.lastIndexOf(" ");
+  return cleaned.slice(0, boundary > 0 ? boundary : MAX_SPOKEN_CHARS).trim();
 }
 
 export function getActiveSpeechVoiceName(): string {

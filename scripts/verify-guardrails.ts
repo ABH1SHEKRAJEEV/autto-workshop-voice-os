@@ -160,6 +160,22 @@ check("DESIGN.md keeps the canonical sections and the real type ramp", () => {
 // 7. Readback audio is an object URL. Without blob: in media-src, production
 // Chrome refuses the clip with MEDIA_ERR_SRC_NOT_SUPPORTED and the client falls
 // back to the system voice, which sounds like nothing is wrong.
+check("Readback speaks the whole line, not a summary", () => {
+  const engine = read("src/lib/ttsEngine.ts");
+  assert.ok(
+    !engine.includes("firstSentence"),
+    "the first-sentence cut dropped the diagnosis and the udhaar line"
+  );
+  assert.ok(
+    engine.includes("MAX_SPOKEN_CHARS = 380"),
+    "the cap must sit under the 400 character route and sidecar limits"
+  );
+  assert.ok(
+    read("src/app/page.tsx").includes("hindiText: data.spokenFeedback.hindiReadback,"),
+    "the console must speak hindiReadback, not the short summary"
+  );
+});
+
 check("English readback never reaches the Hindi-only sidecar", () => {
   const engine = read("src/lib/ttsEngine.ts");
   assert.ok(

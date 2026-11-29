@@ -172,7 +172,9 @@ export default function AuttoWorkshopConsolePage() {
         }
 
         speakWorkshopConfirmation({
-          hindiText: data.spokenFeedback.shortReadback || data.spokenFeedback.hindiReadback,
+          // The full readback, not the one-line summary: a mechanic asked for the
+          // whole line, including the diagnosis and the warnings.
+          hindiText: data.spokenFeedback.hindiReadback,
           // English mode gets the English sentence, not a Hinglish stub: an
           // English voice reading Hinglish is exactly the lisp people reported.
           englishText: data.spokenFeedback.englishReadback,
