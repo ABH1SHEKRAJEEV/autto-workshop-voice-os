@@ -29,6 +29,7 @@ CORPUS = [
     "Maintenance-Free Battery (4Ah / 5Ah), Drive Chain and Wheel Alignment, Tubeless Tyre Puncture, Bosch Bendix.",
     "Gaadi 4821 customer Meera Nair, Salim Thomas, Raju.",
     "Battery ABC NGK ABS KTM, 12V, 4Ah.",
+    "AutoCraft Garage & Service, 100% paid, Rs 1240 + GST, #4821, @shop.",
     "Pichli baar problem thi: Heavy clutch slippage in 3rd and 4th gear. Kaam hua: "
     "Clutch Friction Plate Assembly (Rs 680). Warning likhi thi: Chain sprocket kit "
     "teeth showing wear - replace on next service.",
@@ -50,6 +51,8 @@ EXPECTED = {
     "आख़िरी": "generic transliteration said आखरि",
     "नया": "generic transliteration said नाया",
     "प्लस": "generic transliteration said प्लुस",
+    "एंड": "& must be the word and, never ampersand",
+    "प्रतिशत": "% must be spoken in Hindi, never percent",
 }
 
 

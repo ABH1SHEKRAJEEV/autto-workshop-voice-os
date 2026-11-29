@@ -224,6 +224,24 @@ HINDI_WORDS = {
     "batao": "बताओ",
 }
 
+# Symbols are spoken, not skipped. A Hindi voice reading "&" says "ampersand",
+# "#" says "hash" and "%" says "percent", which lands mid-sentence in English.
+SYMBOL_WORDS = {
+    "&": " and ",
+    "/": " ",
+    "+": " plus ",
+    "%": " प्रतिशत ",
+    "@": " एट ",
+    "#": " नंबर ",
+    "₹": " रुपये ",
+    "=": " बराबर ",
+    "*": " ",
+    "_": " ",
+    "~": " ",
+    "|": " ",
+}
+SYMBOL_PATTERN = re.compile("|".join(re.escape(symbol) for symbol in SYMBOL_WORDS))
+
 TOKEN_PATTERN = re.compile(r"\s+|[A-Za-z]+|\d+|[^\sA-Za-z\d]+")
 
 # Spoken as whole words, for badges and model suffixes: 6G is "six jee".
@@ -322,7 +340,9 @@ def _space_four_digit_codes(match: re.Match[str]) -> str:
 
 def normalize_for_piper(text: str) -> str:
     """Return the sentence in Devanagari, ready for the Hindi Piper voice."""
-    cleaned = text.replace("(", " ").replace(")", " ").strip()
+    cleaned = SYMBOL_PATTERN.sub(
+        lambda match: SYMBOL_WORDS[match.group(0)], text
+    ).strip()
     if not cleaned:
         return ""
 
