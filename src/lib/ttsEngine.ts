@@ -195,8 +195,27 @@ let activeBackend: TtsActiveBackend = "BROWSER_FALLBACK";
 // page reloads or the user picks a voice again, and /api/tts is not touched.
 let serverVoiceLatchedOff = false;
 
+export type ReadbackEngine = "piper" | "browser";
+
+function announceReadbackEngine(engine: ReadbackEngine): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(
+    new CustomEvent<{ engine: ReadbackEngine }>("autto-readback-source", {
+      detail: { engine }
+    })
+  );
+}
+
 export function setActiveTtsBackend(backend: TtsActiveBackend): void {
+  const wasFallback = activeBackend === "BROWSER_FALLBACK";
   activeBackend = backend;
+  // A failure during warmup must not poison the rest of the session. The moment
+  // a probe proves a voice is really there, a latched server voice gets another
+  // chance, which is what stops "the menu says Neural but a browser voice
+  // speaks" from surviving a rebuild.
+  if (backend !== "BROWSER_FALLBACK" && wasFallback) {
+    serverVoiceLatchedOff = false;
+  }
 }
 
 export function getActiveTtsBackend(): TtsActiveBackend {
@@ -369,6 +388,7 @@ function rememberClip(text: string, url: string): void {
 
 function speakWithBrowserVoice(spokenText: string, preferHindi: boolean): void {
   try {
+    announceReadbackEngine("browser");
     const utterance = new SpeechSynthesisUtterance(spokenText);
     utterance.rate = 0.94;
     utterance.pitch = 1.0;
@@ -424,7 +444,6 @@ function speakWithServerVoice(spokenText: string, preferHindi: boolean): void {
       if (activeClipAudio === audio) activeClipAudio = null;
       releaseEchoGuardWithTail();
     };
-
     audio.onerror = () => {
       if (settled) return;
       settled = true;
@@ -433,12 +452,19 @@ function speakWithServerVoice(spokenText: string, preferHindi: boolean): void {
       fallback();
     };
 
-    audio.play().catch(() => {
-      if (settled) return;
-      settled = true;
-      if (activeClipAudio === audio) activeClipAudio = null;
-      fallback();
-    });
+    audio
+      .play()
+      .then(() => {
+        // Name the engine only after the clip really starts, so the bar cannot
+        // credit the sidecar for audio the browser is about to speak instead.
+        announceReadbackEngine("piper");
+      })
+      .catch(() => {
+        if (settled) return;
+        settled = true;
+        if (activeClipAudio === audio) activeClipAudio = null;
+        fallback();
+      });
   };
 
   const cachedUrl = clipUrlCache.get(spokenText);

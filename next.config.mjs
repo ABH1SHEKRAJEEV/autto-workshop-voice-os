@@ -10,6 +10,10 @@ const CONTENT_SECURITY_POLICY = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self' data:",
+  // Readback audio is an object URL of fetched PCM. Without blob: here Chrome
+  // rejects the media with MEDIA_ERR_SRC_NOT_SUPPORTED ("URL safety check") and
+  // the client silently falls back to the system voice.
+  "media-src 'self' blob:",
   "connect-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",

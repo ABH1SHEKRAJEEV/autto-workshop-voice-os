@@ -157,6 +157,17 @@ check("DESIGN.md keeps the canonical sections and the real type ramp", () => {
   }
 });
 
+// 7. Readback audio is an object URL. Without blob: in media-src, production
+// Chrome refuses the clip with MEDIA_ERR_SRC_NOT_SUPPORTED and the client falls
+// back to the system voice, which sounds like nothing is wrong.
+check("CSP allows blob media for the fetched readback", () => {
+  const config = read("next.config.mjs");
+  assert.ok(
+    /media-src[^"]*blob:/.test(config),
+    "next.config.mjs must allow blob: in media-src, or Piper audio never plays"
+  );
+});
+
 check("Money is always tabular and mono in the billing surfaces", () => {
   const bento = read("src/components/VehicleBentoBoard.tsx");
   assert.ok(/tabular-nums/.test(bento), "bento board must keep tabular figures");

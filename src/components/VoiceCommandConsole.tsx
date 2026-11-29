@@ -36,6 +36,8 @@ export interface VoiceCommandConsoleProps {
   ttsBackend?: TtsActiveBackend;
   /** Model string from the sidecar's /health, shown as a title on the option. */
   ttsVoice?: string | null;
+  /** What actually spoke last. Names the engine rather than the availability. */
+  readbackEngine?: "piper" | "browser" | null;
   /** The local sidecar answered /health but is still loading weights. */
   ttsWarming?: boolean;
   onExecuteVoiceCommand: (
@@ -191,6 +193,7 @@ export function VoiceCommandConsole({
   latestTelemetry,
   ttsBackend = "BROWSER_FALLBACK",
   ttsVoice = null,
+  readbackEngine = null,
   ttsWarming = false,
   onExecuteVoiceCommand,
   onReplayLastReadback,
@@ -757,7 +760,7 @@ export function VoiceCommandConsole({
           >
             <NeckbandMicIcon size={14} />
             {isSpeakingReadback
-              ? "Echo-Guard Active: Mic Paused During Readback"
+              ? `Reading back: ${readbackEngine === "browser" ? "browser voice" : "Hindi voice"}`
               : isListeningMic
               ? "Browser Mic Listening (en-IN)..."
               : detectedSource === "OS_DICTATION_BURST"

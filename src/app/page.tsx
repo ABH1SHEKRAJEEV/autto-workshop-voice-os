@@ -48,6 +48,9 @@ export default function AuttoWorkshopConsolePage() {
     short?: string;
   } | null>(null);
   const [ttsStatus, setTtsStatus] = useState<TtsStatusResponse | null>(null);
+  // Which engine actually spoke last: piper or the browser. The menu says what
+  // is available; this says what happened, and they are not the same thing.
+  const [readbackEngine, setReadbackEngine] = useState<"piper" | "browser" | null>(null);
 
   // Subscribe to Echo-Guard state and pre-warm Chromium Indian voices (MP-03)
   useEffect(() => {
@@ -56,6 +59,15 @@ export default function AuttoWorkshopConsolePage() {
       setIsSpeakingReadback(locked);
     });
     return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    const onSource = (event: Event) => {
+      const detail = (event as CustomEvent<{ engine: "piper" | "browser" }>).detail;
+      setReadbackEngine(detail?.engine ?? null);
+    };
+    window.addEventListener("autto-readback-source", onSource);
+    return () => window.removeEventListener("autto-readback-source", onSource);
   }, []);
 
   // Which voice can actually speak. Deliberately separate from the first state
@@ -413,6 +425,7 @@ export default function AuttoWorkshopConsolePage() {
           latestTelemetry={latestTelemetry}
           ttsBackend={ttsStatus?.activeBackend ?? "BROWSER_FALLBACK"}
           ttsVoice={ttsStatus?.localVoice ?? null}
+          readbackEngine={readbackEngine}
           ttsWarming={Boolean(ttsStatus?.indusReachable && !ttsStatus?.indusReady)}
           onExecuteVoiceCommand={handleExecuteVoiceCommand}
           onReplayLastReadback={() =>
