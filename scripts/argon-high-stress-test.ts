@@ -72,6 +72,35 @@ function runArgonHighStressSuite(): void {
   assert.strictEqual(cmdAdHoc.itemsToAdd.length, 1);
   assert.strictEqual(cmdAdHoc.itemsToAdd[0].spokenUnitPriceInr, 250);
 
+  // Scenario 08b: a bay code at the end of a free sentence is not money.
+  const cmdBayTail = parseVoiceUtteranceDeterministically(
+    "engine se awaaz aa rahi hai 4821"
+  );
+  assert.strictEqual(cmdBayTail.spokenVehicleIdentifier, "4821");
+  assert.strictEqual(
+    cmdBayTail.itemsToAdd.filter((item) => item.spokenUnitPriceInr === 4821).length,
+    0,
+    "the bay number must never become a rupee price"
+  );
+
+  // Scenario 08c: a real price with a currency cue is still a price.
+  const cmdCuePrice = parseVoiceUtteranceDeterministically("silencer welding 450 rupaye");
+  assert.strictEqual(cmdCuePrice.itemsToAdd.length, 1);
+  assert.strictEqual(cmdCuePrice.itemsToAdd[0].spokenUnitPriceInr, 450);
+
+  // Scenario 08d: spoken digits and price-first phrasing, off-script.
+  const cmdSpokenDigits = parseVoiceUtteranceDeterministically(
+    "gaadi ek nau zero chaar ka brake shoe 250"
+  );
+  assert.strictEqual(cmdSpokenDigits.spokenVehicleIdentifier, "1904");
+  assert.strictEqual(cmdSpokenDigits.itemsToAdd[0].spokenUnitPriceInr, 250);
+
+  const cmdPriceFirst = parseVoiceUtteranceDeterministically(
+    "4821 pe 250 ka silencer welding kiya"
+  );
+  assert.strictEqual(cmdPriceFirst.itemsToAdd.length, 1);
+  assert.strictEqual(cmdPriceFirst.itemsToAdd[0].spokenUnitPriceInr, 250);
+
   // Scenario 09: Voice price correction
   const cmdCorrect = parseVoiceUtteranceDeterministically(
     "Arre galat, mobil oil 420 ke bajaye 380 karo"

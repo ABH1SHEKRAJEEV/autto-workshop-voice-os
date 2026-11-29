@@ -56,7 +56,10 @@ const KNOWN_VEHICLE_MODELS = [
  * Never mistakes a 4-digit spare-part price ("Battery 1350 lagaya") for a vehicle plate.
  */
 function extractSpokenVehicleIdentifier(text: string): string | null {
-  const normalizedDigits = replaceSpokenDigitWords(text).toUpperCase();
+  const normalizedDigits = replaceSpokenDigitWords(text)
+    .toUpperCase()
+    // "gaadi char aath do ek" arrives as "4 8 2 1"; a plate is one token.
+    .replace(/(?<!\d)(\d)\s+(\d)\s+(\d)\s+(\d)(?!\d)/g, "$1$2$3$4");
 
   // 1. Full Indian RTO pattern (e.g., KL-07-CD-4821 or KL 07 4821)
   const fullRtoMatch = normalizedDigits.match(
@@ -80,6 +83,16 @@ function extractSpokenVehicleIdentifier(text: string): string | null {
   );
   if (suffixVehicleMatch) {
     return suffixVehicleMatch[1];
+  }
+
+  // 3b. A bay code spoken after the sentence verb: "engine se awaaz aa rahi hai
+  // 4821". Without this, the four digits fall through to the price matcher and
+  // the workshop bills Rs 4821 for a noise.
+  const trailingBayMatch = normalizedDigits.match(
+    /\b(?:HAI|HAIN|THA|THI|HO)\s+(\d{4})\s*[.!?]*\s*$/
+  );
+  if (trailingBayMatch) {
+    return trailingBayMatch[1];
   }
 
   // 4. Utterance is strictly a 4-digit bay code by itself (e.g., "4821")
@@ -325,14 +338,26 @@ export function parseVoiceUtteranceDeterministically(
 
     // PAT-03 Ad-Hoc Item Fallback for unlisted custom jobs with an explicit INR price
     if (!matchedSkuInClause) {
-      const adHocMatch = clauseLower.match(
-        /([a-zA-Z\s]{3,45}?)\s+(\d{2,5})(?:\s*(?:rupaye|rupay|rs|inr|ka))?(?:\s+(?:daala|lagaya|kiya|hua|banaya))?$/i
-      );
-      if (adHocMatch) {
-        const rawTerm = adHocMatch[1]
+      // A price needs a currency cue or a logging verb. "awaaz aa rahi hai 4821"
+      // must not become a Rs 4821 line item because a number happened to be at
+      // the end of the sentence.
+      const termFirst =
+        clauseLower.match(/([a-zA-Z\s]{3,45}?)\s+(\d{2,5})\s*(?:rupaye|rupay|rs|inr)\b/i) ||
+        clauseLower.match(
+          /([a-zA-Z\s]{3,45}?)\s+(\d{2,5})\s+(?:daala|lagaya|kiya|hua|banaya)\b/i
+        );
+      // Only when the price came before the item. Tried second, so "250 rupaye
+      // kiya" cannot mistake the verb for the item name.
+      const priceFirst = termFirst
+        ? null
+        : clauseLower.match(
+            /\b(\d{2,5})\s*(?:rupaye|rs|inr|ka)\s+([a-zA-Z\s]{3,45})\b/i
+          );
+      if (priceFirst || termFirst) {
+        const rawTerm = (priceFirst ? priceFirst[2] : termFirst![1])
           .replace(/\b(gaadi|mein|me|aur|daala|lagaya|kiya)\b/gi, "")
           .trim();
-        const priceVal = Number(adHocMatch[2]);
+        const priceVal = Number(priceFirst ? priceFirst[1] : termFirst![2]);
 
         if (
           rawTerm.length >= 3 &&
