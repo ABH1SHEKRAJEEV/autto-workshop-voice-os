@@ -265,6 +265,8 @@ export interface TtsStatusResponse {
   indusReady: boolean;
   hasCloudVoice: boolean;
   activeBackend: TtsActiveBackend;
+  /** Which voice the sidecar reports, e.g. "piper hi_IN (pratham)". */
+  localVoice: string | null;
 }
 
 export type VehiclesApiResponse =

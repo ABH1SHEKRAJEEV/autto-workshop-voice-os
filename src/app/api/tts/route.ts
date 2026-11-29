@@ -122,6 +122,7 @@ export async function GET(): Promise<NextResponse<TtsStatusResponse>> {
   const serviceUrl = readTtsServiceUrl();
   let indusReachable = false;
   let indusReady = false;
+  let localVoice: string | null = null;
 
   if (serviceUrl) {
     try {
@@ -132,8 +133,12 @@ export async function GET(): Promise<NextResponse<TtsStatusResponse>> {
       indusReachable = true;
       if (health.ok) {
         try {
-          const payload = (await health.json()) as { ready?: boolean };
+          const payload = (await health.json()) as {
+            ready?: boolean;
+            model?: string;
+          };
           indusReady = payload?.ready === true;
+          localVoice = typeof payload?.model === "string" ? payload.model : null;
         } catch {
           indusReady = false;
         }
@@ -153,7 +158,7 @@ export async function GET(): Promise<NextResponse<TtsStatusResponse>> {
       : "BROWSER_FALLBACK";
 
   return NextResponse.json(
-    { ok: true, indusReachable, indusReady, hasCloudVoice, activeBackend },
+    { ok: true, indusReachable, indusReady, hasCloudVoice, activeBackend, localVoice },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

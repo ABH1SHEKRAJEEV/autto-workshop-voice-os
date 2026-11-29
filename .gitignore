@@ -45,3 +45,6 @@ tts-service/__pycache__/
 tts-service/.venv/
 tts-service/model/
 tts-service/*.pyc
+
+# Local voice auditions for listening, never committed
+.voice-samples/

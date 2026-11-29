@@ -24,7 +24,14 @@ Open http://localhost:3000. Health probe: http://localhost:3000/api/health
 
 The container runs the Next.js standalone build as a non-root user (uid 1001) and writes its JSON database to `/tmp/.autto-data`, so the image stays read-only. The default image fetches nothing at build time: no Google Fonts, no CDN, no registry access beyond the base image and npm packages. A judge can build offline.
 
-### Optional: offline neural Hindi/Hinglish voice
+### Optional: offline neural Hindi voice
+
+```bash
+npm run demo            # starts the stack and verifies the Hindi voice
+npm run demo -- --build # rebuild images first
+```
+
+`npm run demo` starts Docker Desktop if it is not running, brings up the `neural-tts` profile, waits for the sidecar, and fails loudly with the actual voice name if the wrong one answers. Underneath it is the same one command:
 
 ```bash
 docker compose --profile neural-tts up --build
@@ -32,7 +39,7 @@ docker compose --profile neural-tts up --build
 
 Adds one internal-only service, `tts` (no host port), running a native Hindi Piper voice (VITS on onnxruntime, CPU, no PyTorch). It exists because the three voices a plain Windows machine ships are all `en-US`, which reads the shop's Hinglish like a screen reader. The profile is opt-in so the default `docker compose up --build` stays a sub-minute build with no ML downloads.
 
-- Two ~63 MB Hindi voices (`hi_IN` pratham and priyamvada) are downloaded once, at build time, pinned to the commit that added them. No `HF_TOKEN` and no API key, by design. `PIPER_VOICE` picks the voice; the default is pratham (male), priyamvada (female) is the other.
+- Two ~63 MB Hindi voices (`hi_IN` pratham and priyamvada) are downloaded once, at build time, pinned to the commit that added them. No `HF_TOKEN` and no API key, by design. `PIPER_VOICE` picks the voice; the default is pratham (male), priyamvada (female) is the other. `GET /api/tts` reports the loaded voice, so the menu title and `npm run demo` can name it rather than assume it.
 - The voices are baked into the `tts` image, so runtime is 100% offline.
 - Only `autto` publishes a port. `GET /api/tts` probes the sidecar's `/health` with a 300 ms budget; if the profile is off, Docker DNS fails in milliseconds and the console says `Browser TTS`, not a fake `Neural active`.
 - While the voice loads, the menu reads `Hindi voice warming up...` and the app re-polls. Readback never blocks on it: the browser voice speaks until the sidecar answers `ready: true`.

@@ -26,6 +26,7 @@ let indusCalls = 0;
 let indusStatus = 200;
 let healthCalls = 0;
 let healthReady = true;
+const healthModel = "piper hi_IN (pratham)";
 
 const groqAudio = Buffer.from("RIFF____WAVEfmt stub audio bytes", "utf8");
 const indusAudio = Buffer.from("RIFF____WAVEfmt indus sidecar bytes", "utf8");
@@ -36,10 +37,13 @@ function installFetchStub(): void {
 
     if (url === `${STUB_SIDECAR}/health`) {
       healthCalls += 1;
-      return new Response(JSON.stringify({ ok: true, ready: healthReady }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" }
-      });
+      return new Response(
+        JSON.stringify({ ok: true, ready: healthReady, model: healthModel }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" }
+        }
+      );
     }
 
     if (url === `${STUB_SIDECAR}/synthesize`) {
@@ -188,6 +192,7 @@ async function main(): Promise<void> {
     healthReady = true;
     const probe = await status();
     assert.strictEqual(probe.activeBackend, "INDUS_LOCAL");
+    assert.strictEqual(probe.localVoice, "piper hi_IN (pratham)");
     assert.strictEqual(probe.indusReachable, true);
     assert.strictEqual(probe.indusReady, true);
     assert.strictEqual(healthCalls, 1);

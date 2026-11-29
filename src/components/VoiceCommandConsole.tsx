@@ -34,6 +34,8 @@ export interface VoiceCommandConsoleProps {
   latestTelemetry: VoiceTelemetryEnvelope | null;
   /** Server reports a usable Groq key, so cloud readback is on offer. */
   ttsBackend?: TtsActiveBackend;
+  /** Model string from the sidecar's /health, shown as a title on the option. */
+  ttsVoice?: string | null;
   /** The local sidecar answered /health but is still loading weights. */
   ttsWarming?: boolean;
   onExecuteVoiceCommand: (
@@ -188,6 +190,7 @@ export function VoiceCommandConsole({
   lastEnglishReadback,
   latestTelemetry,
   ttsBackend = "BROWSER_FALLBACK",
+  ttsVoice = null,
   ttsWarming = false,
   onExecuteVoiceCommand,
   onReplayLastReadback,
@@ -832,7 +835,11 @@ export function VoiceCommandConsole({
               >
                 <option value="">auto: {autoVoice}</option>
                 {serverVoiceLabel && (
-                  <option value={CLOUD_VOICE_ID} disabled={serverVoiceDisabled}>
+                  <option
+                    value={CLOUD_VOICE_ID}
+                    disabled={serverVoiceDisabled}
+                    title={ttsVoice ?? undefined}
+                  >
                     {serverVoiceLabel}
                   </option>
                 )}

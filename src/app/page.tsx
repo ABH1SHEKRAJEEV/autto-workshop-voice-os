@@ -412,6 +412,7 @@ export default function AuttoWorkshopConsolePage() {
           }
           latestTelemetry={latestTelemetry}
           ttsBackend={ttsStatus?.activeBackend ?? "BROWSER_FALLBACK"}
+          ttsVoice={ttsStatus?.localVoice ?? null}
           ttsWarming={Boolean(ttsStatus?.indusReachable && !ttsStatus?.indusReady)}
           onExecuteVoiceCommand={handleExecuteVoiceCommand}
           onReplayLastReadback={() =>
