@@ -37,4 +37,5 @@ Thumbs.db
 .tmp-crit/
 .tmp-verify/
 .tmp-*.js
+.tmp-*.ts
 .tmp-ref/
