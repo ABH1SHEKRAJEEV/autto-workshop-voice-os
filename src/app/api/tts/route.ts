@@ -9,8 +9,8 @@ import { TtsActiveBackend, TtsStatusResponse } from "@/types/autto";
 /*
  * Readback voices, in the order a shop actually prefers them.
  *
- * 1. INDUS_LOCAL: the optional `neural-tts` compose profile. CPU-only Hindi and
- *    Hinglish, no key, works with the network off.
+ * 1. INDUS_LOCAL: the optional `neural-tts` compose profile, which now runs a
+ *    Piper Hindi voice. CPU-only, no key, works with the network off.
  * 2. GROQ_CLOUD: the Orpheus voice behind GROQ_API_KEY, for a machine that has a
  *    key and no sidecar.
  * 3. BROWSER_FALLBACK: the client speaks with the best system voice it has.
@@ -27,8 +27,8 @@ const CLOUD_VOICE_BAD_REQUEST = "CLOUD_VOICE_BAD_REQUEST";
 
 const MAX_SPOKEN_CHARS = 400;
 const MAX_CLOUD_CALLS_PER_MINUTE = 40;
-const INDUS_TIMEOUT_MS = 3500;
-const INDUS_HEALTH_TIMEOUT_MS = 300;
+const SIDECAR_TIMEOUT_MS = 3500;
+const SIDECAR_HEALTH_TIMEOUT_MS = 300;
 
 /** Groq serves one English speech model today; the older one is decommissioned. */
 const SPEECH_ATTEMPTS: Array<{ model: string; voice: string }> = [
@@ -126,7 +126,7 @@ export async function GET(): Promise<NextResponse<TtsStatusResponse>> {
   if (serviceUrl) {
     try {
       const health = await fetch(`${serviceUrl}/health`, {
-        signal: AbortSignal.timeout(INDUS_HEALTH_TIMEOUT_MS),
+        signal: AbortSignal.timeout(SIDECAR_HEALTH_TIMEOUT_MS),
         cache: "no-store"
       });
       indusReachable = true;
@@ -163,7 +163,7 @@ async function tryIndusSidecar(
   serviceUrl: string,
   text: string
 ): Promise<NextResponse | null> {
-  const cacheKey = `indus|${text}`;
+  const cacheKey = `local|${text}`;
   const cached = audioCache.get(cacheKey);
   if (cached) return audioResponse(cached, "cache");
 
@@ -172,7 +172,7 @@ async function tryIndusSidecar(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text }),
-      signal: AbortSignal.timeout(INDUS_TIMEOUT_MS),
+      signal: AbortSignal.timeout(SIDECAR_TIMEOUT_MS),
       cache: "no-store"
     });
 
@@ -185,7 +185,7 @@ async function tryIndusSidecar(
       upstream.headers.get("content-type")?.split(";")[0] || "audio/wav";
     const entry: CachedAudio = { body, contentType };
     rememberAudio(cacheKey, entry);
-    return audioResponse(entry, "indus");
+    return audioResponse(entry, "piper");
   } catch {
     return null;
   }

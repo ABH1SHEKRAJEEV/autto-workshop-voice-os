@@ -1,8 +1,5 @@
-# indus-pocket-tts sidecar dependencies.
-# CPU-only torch is installed first, in the Dockerfile, with its own index URL.
+# Piper Hindi sidecar dependencies. No PyTorch: Piper is VITS exported to onnxruntime.
 fastapi>=0.115,<0.116
 uvicorn>=0.32,<0.34
-soundfile>=0.12,<0.14
-numpy>=1.26,<3
+piper-tts>=1.8,<2
 huggingface_hub>=0.24
-pocket-tts @ git+https://github.com/kyutai-labs/pocket-tts@0c2db3b

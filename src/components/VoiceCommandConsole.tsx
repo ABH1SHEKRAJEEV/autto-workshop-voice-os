@@ -686,11 +686,11 @@ export function VoiceCommandConsole({
   // actually speak, never because an environment variable exists.
   const serverVoiceLabel =
     ttsBackend === "INDUS_LOCAL"
-      ? "Neural: Indus Pocket (Local)"
+      ? "Neural: Piper Hindi (Local)"
       : ttsBackend === "GROQ_CLOUD"
       ? "Cloud: Groq Orpheus"
       : ttsWarming
-      ? "Indus TTS Warming Up..."
+      ? "Hindi voice warming up..."
       : null;
   const serverVoiceDisabled = ttsBackend === "BROWSER_FALLBACK";
 

@@ -1,78 +1,80 @@
-"""Latin Hinglish to the code-mixed Devanagari that indus-pocket-tts was trained on.
+"""Latin Hinglish to the Devanagari that the Piper Hindi voice reads correctly.
 
-This is deliberately a lookup, not a language model. The app only ever speaks a
-fixed set of readback templates, so a small dictionary covers all of them and
-fails safe: any word this file does not know is left exactly as written, which is
-the correct behaviour for English part names ("brake shoe", "chain sprocket").
+Piper's Hindi voices are monolingual: they phonemise Devanagari with espeak-ng's
+Hindi rules. Any Latin word left in the text is therefore pronounced as English,
+which is exactly what made the previous engine sound American ("kam hua" came out
+"kem hua"). So this file maps both the Hindi vocabulary and the English shop
+vocabulary into Devanagari approximations, written the way a Hindi speaker says
+them: WhatsApp becomes "व्हाट्सऐप", not "वॉट्सऐप".
 
-Attribution: the voice these strings are spoken with is
-Indus-Labs/indus-pocket-tts (CC-BY-4.0 weights), a derivative of Kyutai Pocket
-TTS, used under its prohibited-use terms.
+Deterministic lookup, no model. Unknown words are left untouched.
+
+Voice attribution: rhasspy/piper-voices hi_IN pratham and priyamvada (medium),
+weights CC BY-NC-SA 4.0, demo and research use only.
 """
 
 from __future__ import annotations
 
 import re
 
-# Words the model should say in English. Technical part names and brands stay in
-# English because a Hinglish mechanic says them in English too.
-ENGLISH_TERMS = {
-    "whatsapp",
-    "upi",
-    "bay",
-    "pulsar",
-    "activa",
-    "tvs",
-    "king",
-    "pulsar",
-    "splendor",
-    "shine",
-    "unicorn",
-    "jupiter",
-    "apache",
-    "bullet",
-    "dio",
-    "access",
-    "ntorq",
-    "raider",
-    "platina",
-    "rs",
-    "gst",
-    "hsn",
-    "carburettor",
-    "carburetor",
-    "brake",
-    "shoe",
-    "mobil",
-    "oil",
-    "chain",
-    "sprocket",
-    "spark",
-    "plug",
-    "clutch",
-    "plate",
-    "shocker",
-    "seal",
-    "battery",
-    "tyre",
-    "tube",
-    "mirror",
-    "service",
-    "total",
-    "number",
-    "check",
-    "live",
-    "report",
-    "warning",
-    "labour",
-    "parts",
-    "otp",
-    "qr",
-    "payment",
-    "successful",
+# Shop vocabulary that a Hindi speaker pronounces in Hindi, even though the word
+# is English. Values are the way it should sound, not a spelling.
+ENGLISH_AS_DEVANAGARI = {
+    "whatsapp": "व्हाट्सऐप",
+    "upi": "यूपीआई",
+    "bay": "बे",
+    "rs": "रुपये",
+    "gst": "जीएसटी",
+    "hsn": "एचएसएन",
+    "otp": "ओटीपी",
+    "qr": "क्यूआर",
+    "total": "टोटल",
+    "number": "नंबर",
+    "check": "चेक",
+    "report": "रिपोर्ट",
+    "warning": "वॉर्निंग",
+    "service": "सर्विस",
+    "live": "लाइव",
+    "successful": "सक्सेसफुल",
+    "payment": "पेमेंट",
+    "parts": "पार्ट्स",
+    "labour": "लेबर",
+    "carburettor": "कार्बोरेटर",
+    "carburetor": "कार्बोरेटर",
+    "brake": "ब्रेक",
+    "shoe": "शू",
+    "mobil": "मोबिल",
+    "oil": "ऑयल",
+    "chain": "चेन",
+    "sprocket": "स्प्रोकेट",
+    "spark": "स्पार्क",
+    "plug": "प्लग",
+    "clutch": "क्लच",
+    "plate": "प्लेट",
+    "shocker": "शॉकर",
+    "seal": "सील",
+    "battery": "बैटरी",
+    "tyre": "टायर",
+    "tube": "ट्यूब",
+    "mirror": "मिरर",
+    "pulsar": "पल्सर",
+    "activa": "ऐक्टिवा",
+    "tvs": "टीवीएस",
+    "king": "किंग",
+    "splendor": "स्प्लेंडर",
+    "shine": "शाइन",
+    "unicorn": "यूनिकॉर्न",
+    "jupiter": "जुपिटर",
+    "apache": "अपाचे",
+    "bullet": "बुलेट",
+    "access": "एक्सेस",
+    "ntorq": "एनटॉर्क",
+    "raider": "रेडर",
+    "platina": "प्लेटिना",
+    "dio": "डियो",
 }
 
-# Romanized Hindi words that appear in this app's spoken readbacks.
+# Romanized Hindi that appears in this app's spoken readbacks.
 HINDI_WORDS = {
     "gaadi": "गाड़ी",
     "gadi": "गाड़ी",
@@ -95,6 +97,10 @@ HINDI_WORDS = {
     "par": "पर",
     "bhej": "भेज",
     "diya": "दिया",
+    "daala": "डाला",
+    "daal": "डाल",
+    "banaya": "बनाया",
+    "khola": "खोला",
     "hata": "हटा",
     "hatao": "हटाओ",
     "sudhaar": "सुधार",
@@ -102,6 +108,7 @@ HINDI_WORDS = {
     "nahi": "नहीं",
     "nahin": "नहीं",
     "aaya": "आया",
+    "aayega": "आएगा",
     "dobara": "दोबारा",
     "bolein": "बोलें",
     "jama": "जमा",
@@ -115,7 +122,12 @@ HINDI_WORDS = {
     "gaya": "गया",
     "gayi": "गई",
     "kaam": "काम",
+    "kam": "कम",
+    "ho": "हो",
     "hua": "हुआ",
+    "hui": "हुई",
+    "wala": "वाला",
+    "wali": "वाली",
     "ab": "अब",
     "bill": "बिल",
     "khate": "खाते",
@@ -136,42 +148,39 @@ HINDI_WORDS = {
     "chahiye": "चाहिए",
     "dena": "देना",
     "karna": "करना",
-    "ke": "के",
     "liye": "लिए",
+    "jaldi": "जल्दी",
+    "dhire": "धीरे",
+    "batao": "बताओ",
 }
 
 TOKEN_PATTERN = re.compile(r"\s+|[A-Za-z]+|\d+|[^\sA-Za-z\d]+")
 
 
-def _format_plate(match: re.Match[str]) -> str:
+def _space_four_digit_codes(match: re.Match[str]) -> str:
     """A bay code is spoken digit by digit, never as a number."""
     return " ".join(match.group(0))
 
 
-def normalize_for_indus(text: str) -> str:
-    """Return the same sentence with Hindi words in Devanagari.
-
-    Digits are left alone except four-digit codes, which are spaced so the model
-    reads "4 8 2 1" instead of four thousand eight hundred twenty one. Numbers
-    with three or more digits that carry a comma (money) are also left alone,
-    because the model's own normalizer turns them into Hindi words.
-    """
+def normalize_for_piper(text: str) -> str:
+    """Return the sentence in Devanagari, ready for the Hindi Piper voice."""
     cleaned = text.replace("(", " ").replace(")", " ").strip()
     if not cleaned:
         return ""
 
-    spaced = re.sub(r"\b\d{4}\b", _format_plate, cleaned)
+    spaced = re.sub(r"\b\d{4}\b", _space_four_digit_codes, cleaned)
 
     out: list[str] = []
     for token in TOKEN_PATTERN.findall(spaced):
-        lower = token.lower()
         if token.isalpha():
-            if lower in ENGLISH_TERMS:
-                out.append(token)
+            lower = token.lower()
+            if lower in ENGLISH_AS_DEVANAGARI:
+                out.append(ENGLISH_AS_DEVANAGARI[lower])
             elif lower in HINDI_WORDS:
                 out.append(HINDI_WORDS[lower])
             else:
-                # Unknown Latin word: keep it, the model handles English.
+                # Unknown Latin word: leave it. espeak will read it as English,
+                # which is correct for a name this file has not met yet.
                 out.append(token)
         else:
             out.append(token)
