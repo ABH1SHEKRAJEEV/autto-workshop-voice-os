@@ -97,7 +97,10 @@ ENGLISH_AS_DEVANAGARI = {
     "maintenance": "मेंटेनेंस", "ah": "ए एच", "alignment": "अलाइनमेंट", "bendix": "बेंडिक्स",
     "bosch": "बॉश", "puncture": "पंचर", "save": "सेव", "tubeless": "टूबलेस",
     "way": "वे", "wheel": "व्हील", "pe": "पे", "aaj": "आज", "warnings": "वॉर्निंग्स",
-    "meera": "मीरा", "raju": "राजू", "salim": "सलीम", "thomas": "थॉमस",
+    # Common words the generic transliterator got wrong on the ear test.
+    "aakhri": "आख़िरी", "akhri": "आख़िरी", "aakhiri": "आख़िरी", "naya": "नया",
+    "nayi": "नयी", "naye": "नये", "plus": "प्लस", "shop": "शॉप",
+    "bolen": "बोलें", "bolein": "बोलें", "meera": "मीरा", "raju": "राजू", "salim": "सलीम", "thomas": "थॉमस",
     "nair": "नायर", "coupler": "कपलर",
     "tighten": "टाइटन", "overhaul": "ओवरहॉल", "grease": "ग्रीस", "wash": "वॉश",
     "advisory": "एडवाइजरी", "alert": "अलर्ट", "agli": "अगली", "air": "एयर",

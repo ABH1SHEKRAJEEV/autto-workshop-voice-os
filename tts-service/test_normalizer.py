@@ -47,6 +47,9 @@ EXPECTED = {
     "आइटम": "item was read as iteem before it was listed",
     "टूबलेस": "tubeless must not double the opening stop",
     "ए बी सी": "a short uppercase token is initials, never a guessed word",
+    "आख़िरी": "generic transliteration said आखरि",
+    "नया": "generic transliteration said नाया",
+    "प्लस": "generic transliteration said प्लुस",
 }
 
 
