@@ -13,7 +13,8 @@
     "verify:stress": "npx tsx scripts/argon-high-stress-test.ts",
     "verify:guardrails": "npx tsx scripts/verify-guardrails.ts",
     "verify:tts": "npx tsx scripts/verify-tts.ts",
-    "test:all": "npx tsx scripts/verify-task1.ts && npx tsx scripts/verify-e2e.ts && npx tsx scripts/argon-high-stress-test.ts && npx tsx scripts/verify-guardrails.ts && npx tsx scripts/verify-tts.ts"
+    "test:all": "npx tsx scripts/verify-task1.ts && npx tsx scripts/verify-e2e.ts && npx tsx scripts/argon-high-stress-test.ts && npx tsx scripts/verify-guardrails.ts && npx tsx scripts/verify-tts.ts && npx tsx scripts/verify-wake.ts",
+    "verify:wake": "npx tsx scripts/verify-wake.ts"
   },
   "dependencies": {
     "fuse.js": "^7.0.0",

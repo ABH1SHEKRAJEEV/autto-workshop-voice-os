@@ -40,7 +40,7 @@ services:
     expose:
       - "8001"
     environment:
-      - PIPER_VOICE=priyamvada
+      - PIPER_VOICE=pratham
       # 1.0 is Piper's natural pace. Raise it only if the readback sounds rushed.
       - PIPER_LENGTH_SCALE=1.0
     restart: unless-stopped

@@ -15,6 +15,7 @@ import {
   UndoRewindIcon,
   WaveformPulseIcon
 } from "@/components/icons/AuttoIcons";
+import { isWakePhrase, joinSpeechResults } from "@/lib/wakeWord";
 import {
   InputEvidence,
   InputSourceType,
@@ -207,7 +208,8 @@ export function VoiceCommandConsole({
   const [micSupported, setMicSupported] = useState(false);
   const [micNotice, setMicNotice] = useState<string | null>(null);
   // Wake word, deck and tools are opt-in so a first-timer sees one primary action.
-  const [wakeEnabled, setWakeEnabled] = useState(false);
+  // Armed by default: a wake word nobody switched on is not a wake word.
+  const [wakeEnabled, setWakeEnabled] = useState(true);
   const [wakeSupported, setWakeSupported] = useState(false);
   const [showDeck, setShowDeck] = useState(false);
   const [showTools, setShowTools] = useState(false);
@@ -447,7 +449,13 @@ export function VoiceCommandConsole({
       speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
     if (!Ctor) return;
 
-    if (!wakeEnabled || isSpeakingReadback || isProcessingCommand || isModalOpen) {
+    if (
+      !wakeEnabled ||
+      isSpeakingReadback ||
+      isProcessingCommand ||
+      isModalOpen ||
+      isListeningMic
+    ) {
       wakeRecognitionRef.current?.abort?.();
       wakeRecognitionRef.current = null;
       return;
@@ -459,15 +467,41 @@ export function VoiceCommandConsole({
     wake.continuous = true;
 
     const handlePass = (event: SpeechResultEventLike) => {
-      let heard = "";
+      const parts: string[] = [];
       for (let i = 0; i < event.results.length; i += 1) {
-        heard += event.results[i][0].transcript;
+        parts.push(event.results[i][0].transcript);
       }
-      const text = heard.toLowerCase();
-      if (!/(^|[^a-z])(hey\s+)?(otto|autto)([^a-z]|$)/.test(text)) return;
-      if (Date.now() - lastWakeAtRef.current < 1500) return;
+      // Words arrive in separate result slots, so they must be joined with a
+      // space. Gluing them together ("hey" + "autto" = "heyautto") is why the
+      // phrase never matched.
+      const heard = joinSpeechResults(parts);
+      if (!isWakePhrase(heard)) return;
+      if (Date.now() - lastWakeAtRef.current < 2000) return;
       lastWakeAtRef.current = Date.now();
+
+      // Chrome allows one recognition session at a time, so the passive listener
+      // hands the microphone over before the confident session starts.
+      try {
+        wake.abort();
+      } catch {
+        /* already stopped */
+      }
+      wakeRecognitionRef.current = null;
       startListeningSession();
+    };
+
+    wake.onerror = (event: { error?: string }) => {
+      const notice = describeMicFailure(event?.error);
+      if (notice) setMicNotice(notice);
+      const fatal =
+        event?.error === "not-allowed" ||
+        event?.error === "service-not-allowed" ||
+        event?.error === "audio-capture" ||
+        event?.error === "language-not-supported" ||
+        event?.error === "network";
+      if (fatal) {
+        setWakeEnabled(false);
+      }
     };
 
     wake.onresult = handlePass;
@@ -493,6 +527,7 @@ export function VoiceCommandConsole({
     return () => {
       wake.onresult = null;
       wake.onend = null;
+      wake.onerror = null;
       try {
         wake.abort();
       } catch {
@@ -500,7 +535,7 @@ export function VoiceCommandConsole({
       }
       wakeRecognitionRef.current = null;
     };
-  }, [wakeEnabled, wakeSupported, isSpeakingReadback, isProcessingCommand, isModalOpen]);
+  }, [wakeEnabled, wakeSupported, isSpeakingReadback, isProcessingCommand, isModalOpen, isListeningMic]);
 
   // Hands-free silence auto-commit with Echo-Guard lock (PAT-01, PAT-04).
   // Typed text is excluded: someone reading what they typed should never have it
@@ -901,7 +936,7 @@ export function VoiceCommandConsole({
             aria-pressed={wakeEnabled}
             title={
               wakeSupported
-                ? "Say 'hey otto' or 'otto' to start listening without touching the screen. Uses the browser speech service."
+                ? "Say 'hey auto' or 'autto' to start listening without touching the screen. The speech service hears the brand as auto or otto, so all three work. Uses the browser speech service."
                 : "Wake word needs Chrome or Edge speech recognition"
             }
             className={`shrink-0 px-2.5 py-2 rounded-[2px] text-xs font-mono border transition-colors disabled:opacity-35 disabled:cursor-not-allowed ${

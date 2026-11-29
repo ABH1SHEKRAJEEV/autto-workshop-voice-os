@@ -32,7 +32,7 @@ docker compose --profile neural-tts up --build
 
 Adds one internal-only service, `tts` (no host port), running a native Hindi Piper voice (VITS on onnxruntime, CPU, no PyTorch). It exists because the three voices a plain Windows machine ships are all `en-US`, which reads the shop's Hinglish like a screen reader. The profile is opt-in so the default `docker compose up --build` stays a sub-minute build with no ML downloads.
 
-- Two ~63 MB Hindi voices (`hi_IN` pratham and priyamvada) are downloaded once, at build time, pinned to the commit that added them. No `HF_TOKEN` and no API key, by design. `PIPER_VOICE` picks the voice; the default is priyamvada.
+- Two ~63 MB Hindi voices (`hi_IN` pratham and priyamvada) are downloaded once, at build time, pinned to the commit that added them. No `HF_TOKEN` and no API key, by design. `PIPER_VOICE` picks the voice; the default is pratham (male), priyamvada (female) is the other.
 - The voices are baked into the `tts` image, so runtime is 100% offline.
 - Only `autto` publishes a port. `GET /api/tts` probes the sidecar's `/health` with a 300 ms budget; if the profile is off, Docker DNS fails in milliseconds and the console says `Browser TTS`, not a fake `Neural active`.
 - While the voice loads, the menu reads `Hindi voice warming up...` and the app re-polls. Readback never blocks on it: the browser voice speaks until the sidecar answers `ready: true`.
@@ -52,7 +52,7 @@ No `.env` file, no API key, no manual step. The app boots and works end to end o
 
 Wispr Flow has no public API. It types into whatever field holds focus, so AUTTO integrates at the dictation contract rather than pretending to have a vendor SDK.
 
-- **Wake word.** Say `hey otto` or `otto` and the bar starts listening with no screen touch, then hands off to the 2.8s silence commit. The passive listener is opt-in per session, uses the browser speech service, and stops during spoken readback.
+- **Wake word.** Say `hey auto`, `hey autto` or `otto` and the bar starts listening with no screen touch, then hands off to the 2.8s silence commit. The passive listener is armed by default, can be switched off with the `otto` toggle, uses the browser speech service, and stops during spoken readback. The speech service transcribes the brand as "hey auto" as often as "autto", so both are accepted; bare "auto" is not, because this page is used on auto-rickshaws all day.
 - **Permanently armed bar.** The voice bar self-focuses, and 2.8s of silence commits the command with no keyboard press. Typed text waits for Enter, so reading what you typed can never submit it.
 - **Measured, not claimed.** The console counts physical keydowns and insertion deltas. A finished utterance that lands with 0 or 1 keystrokes and 8+ characters in one burst is labelled `OS_DICTATION_BURST`; typed text is labelled `MANUAL_TYPED`. Each command prints `Source: ... | keystrokes | burst chars | words | latency`, so anyone can verify the claim in the UI or DevTools.
 - **Vocabulary pack.** `wispr-flow-dictionary.csv` is import-ready for Flow Dictionary (headerless desktop bulk import, 19 `misspelling,correction` rows plus 3 single-column vocabulary entries, every row within Flow's 60-character first-column limit). It covers the 22 Hinglish workshop terms and the seeded RTO plates.
@@ -73,7 +73,7 @@ Failure recovery is demoable too: `Test Noise` (under `tools`) rejects garage st
 ## 6. Verification
 
 ```bash
-npm run test:all   # 6 core + 6 E2E + 31 stress + 11 guardrail + 13 readback checks
+npm run test:all   # 6 core + 6 E2E + 31 stress + 11 guardrail + 13 readback + 6 wake checks
 npm run build
 ```
 
