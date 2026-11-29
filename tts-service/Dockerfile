@@ -37,7 +37,12 @@ for voice in ("pratham", "priyamvada"):
 PY
 
 COPY hinglish_normalizer.py ./hinglish_normalizer.py
+COPY test_normalizer.py ./test_normalizer.py
 COPY server.py ./server.py
+
+# A Latin letter reaching the Hindi voice is read with English phonemes. Fail
+# the image build instead of letting that reach a judge's ear.
+RUN python3 test_normalizer.py
 
 EXPOSE 8001
 

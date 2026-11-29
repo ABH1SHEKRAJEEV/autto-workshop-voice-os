@@ -160,6 +160,20 @@ check("DESIGN.md keeps the canonical sections and the real type ramp", () => {
 // 7. Readback audio is an object URL. Without blob: in media-src, production
 // Chrome refuses the clip with MEDIA_ERR_SRC_NOT_SUPPORTED and the client falls
 // back to the system voice, which sounds like nothing is wrong.
+check("English readback never reaches the Hindi-only sidecar", () => {
+  const engine = read("src/lib/ttsEngine.ts");
+  assert.ok(
+    engine.includes("preferHindi && isCloudVoiceSelected()"),
+    "ttsEngine must gate the server voice on Hindi mode, or English sounds lispy"
+  );
+  assert.ok(
+    !read("src/app/page.tsx").includes(
+      "shortReadback || data.spokenFeedback.englishReadback"
+    ),
+    "English mode must speak englishReadback, not a Hinglish stub"
+  );
+});
+
 check("The readback length cap is the same on both sides of the container", () => {
   const routeCap = (read("src/app/api/tts/route.ts").match(/MAX_SPOKEN_CHARS = (\d+)/) || [])[1];
   const sidecarCap = (read("tts-service/server.py").match(/MAX_TEXT_CHARS = (\d+)/) || [])[1];

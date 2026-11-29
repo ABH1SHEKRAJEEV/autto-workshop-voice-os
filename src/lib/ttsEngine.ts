@@ -313,6 +313,7 @@ function compactForSpeech(text: string, english: boolean): string {
   let out = text
     .replace(/\([^)]*\)/g, " ")
     .replace(/\s+/g, " ")
+    .replace(/\s+([.,])/g, "$1")
     .trim();
   const firstSentence = out.split(/(?<=\.)\s/)[0];
   if (firstSentence && firstSentence.length >= 30) out = firstSentence;
@@ -538,11 +539,13 @@ export function speakWorkshopConfirmation(params: {
   const preferHindi = params.languageMode !== "ENGLISH";
   const spokenText = compactForSpeech(textToSpeak, !preferHindi);
 
-  if (isCloudVoiceSelected()) {
+  if (preferHindi && isCloudVoiceSelected()) {
     speakWithServerVoice(spokenText, preferHindi);
     return;
   }
 
+  // English mode never reaches the Hindi sidecar. Piper has no English voice,
+  // so English text read by it sounds like a speaker with a lisp.
   speakWithBrowserVoice(spokenText, preferHindi);
 }
 

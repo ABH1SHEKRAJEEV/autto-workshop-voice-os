@@ -59,6 +59,21 @@ ENGLISH_AS_DEVANAGARI = {
     "mirror": "मिरर",
     "pulsar": "पल्सर",
     "activa": "ऐक्टिवा",
+    "duke": "ड्यूक",
+    "honda": "होंडा",
+    "hero": "हीरो",
+    "bajaj": "बजाज",
+    "yamaha": "यामाहा",
+    "suzuki": "सुज़ुकी",
+    "enfield": "एनफील्ड",
+    "royal": "रॉयल",
+    "mahindra": "महिंद्रा",
+    "tata": "टाटा",
+    "maruti": "मारुति",
+    "hyundai": "ह्युंदाई",
+    "ather": "एथर",
+    "revolt": "रिवोल्ट",
+    "ola": "ओला",
     "tvs": "टीवीएस",
     "king": "किंग",
     "splendor": "स्प्लेंडर",
@@ -72,6 +87,38 @@ ENGLISH_AS_DEVANAGARI = {
     "raider": "रेडर",
     "platina": "प्लेटिना",
     "dio": "डियो",
+    # Shop and diagnostic English, spoken the way a mechanic says it. These are
+    # the words that actually appear in readbacks; the generic fallback turns
+    # "heavy" into "हेअव्य" and "assembly" into "अस्सेम्ब्लय", which is not
+    # understandable even though it is Devanagari.
+    "advisory": "एडवाइजरी", "alert": "अलर्ट", "agli": "अगली", "air": "एयर",
+    "and": "एंड", "assembly": "असेंबली", "auto": "ऑटो", "balance": "बैलेंस",
+    "billed": "बिल्ड", "cable": "केबल", "card": "कार्ड", "clean": "क्लीन",
+    "cold": "कोल्ड", "completed": "कम्प्लीटेड", "consumable": "कंज्यूमेबल",
+    "customer": "कस्टमर", "diagnostic": "डायग्नोस्टिक", "digital": "डिजिटल",
+    "dispatched": "डिस्पैच्ड", "done": "डन", "during": "ड्यूरिंग",
+    "element": "एलिमेंट", "engine": "इंजन", "filter": "फिल्टर",
+    "findings": "फाइंडिंग्स", "foam": "फोम", "for": "फॉर", "fork": "फोर्क",
+    "friction": "फ्रिक्शन", "front": "फ्रंट", "garage": "गैराज", "gear": "गियर",
+    "heavy": "हेवी", "high": "हाई", "horn": "हॉर्न", "idling": "आइडलिंग",
+    "in": "इन", "incline": "इनक्लाइन", "inspect": "इंस्पेक्ट", "is": "इज़",
+    "issue": "इश्यू", "job": "जॉब", "kit": "किट", "left": "लेफ्ट",
+    "likh": "लिख", "logged": "लॉग्ड", "low": "लो", "misfiring": "मिसफायरिंग",
+    "mixed": "मिक्स्ड", "monsoon": "मानसून", "next": "नेक्स्ट", "no": "नो",
+    "now": "नाउ", "on": "ऑन", "one": "वन", "open": "ओपन", "paid": "पेड",
+    "part": "पार्ट", "pay": "पे", "pending": "पेंडिंग", "pickup": "पिकअप",
+    "preview": "प्रीव्यू", "prior": "प्रायर", "problem": "प्रॉब्लम", "rear": "रियर",
+    "rectifier": "रेक्टिफायर", "regulator": "रेगुलेटर", "replace": "रिप्लेस",
+    "replacement": "रिप्लेसमेंट", "rickshaw": "रिक्शा", "rough": "रफ",
+    "sandbox": "सैंडबॉक्स", "seed": "सीड", "self": "सेल्फ", "sent": "सेंट",
+    "set": "सेट", "showing": "शोइंग", "slippage": "स्लिपेज",
+    "slipping": "स्लिपिंग", "soon": "सून", "squealing": "स्क्वीलिंग",
+    "standard": "स्टैंडर्ड", "start": "स्टार्ट", "starter": "स्टार्टर",
+    "teeth": "टीथ", "tight": "टाइट", "to": "टू", "top": "टॉप",
+    "tune": "ट्यून", "two": "टू", "ultrasonic": "अल्ट्रासोनिक",
+    "unpaid": "अनपेड", "up": "अप", "vehicle": "व्हीकल", "via": "वाया",
+    "voltage": "वोल्टेज", "weak": "वीक", "wear": "वियर", "weeping": "वीपिंग",
+    "wheeler": "व्हीलर", "with": "विथ", "work": "वर्क", "workshop": "वर्कशॉप",
 }
 
 # Romanized Hindi that appears in this app's spoken readbacks.
@@ -119,6 +166,17 @@ HINDI_WORDS = {
     "kitna": "कितना",
     "lagana": "लगाना",
     "khul": "खुल",
+    "khuli": "खुली",
+    "khula": "खुला",
+    "koi": "कोई",
+    "chalu": "चालू",
+    "band": "बंद",
+    "nikal": "निकल",
+    "milta": "मिलता",
+    "milega": "मिलेगा",
+    "lena": "लेना",
+    "diye": "दिए",
+    "liya": "लिया",
     "gaya": "गया",
     "gayi": "गई",
     "kaam": "काम",
@@ -156,6 +214,94 @@ HINDI_WORDS = {
 
 TOKEN_PATTERN = re.compile(r"\s+|[A-Za-z]+|\d+|[^\sA-Za-z\d]+")
 
+# Spoken as whole words, for badges and model suffixes: 6G is "six jee".
+DIGIT_WORDS = {
+    "0": "ज़ीरो", "1": "वन", "2": "टू", "3": "थ्री", "4": "फोर",
+    "5": "फाइव", "6": "सिक्स", "7": "सेवन", "8": "एट", "9": "नाइन",
+}
+LETTER_NAMES = {
+    "a": "ए", "b": "बी", "c": "सी", "d": "डी", "e": "ई", "f": "एफ",
+    "g": "जी", "h": "एच", "i": "आई", "j": "जे", "k": "के", "l": "एल",
+    "m": "एम", "n": "एन", "o": "ओ", "p": "पी", "q": "क्यू", "r": "आर",
+    "s": "एस", "t": "टी", "u": "यू", "v": "वी", "w": "डब्ल्यू",
+    "x": "एक्स", "y": "वाय", "z": "ज़ेड",
+}
+MODEL_SUFFIX = re.compile(r"\b([1-9])\s*([A-Za-z])\b")
+ORDINAL = re.compile(r"\b([1-9])(st|nd|rd|th)\b", re.IGNORECASE)
+ORDINAL_WORDS = {"1": "फर्स्ट", "2": "सेकंड", "3": "थर्ड", "4": "फोर्थ", "5": "फिफ्थ"}
+
+# Fallback for words nobody listed. A Hindi voice reading Latin letters uses
+# English phonemes ("khuli" became "kyuli"), so any remaining Latin word gets a
+# Hinglish spelling instead. Rough is fine; English-accented is not.
+_CONSONANTS = [
+    ("chh", "छ"), ("ch", "च"), ("sh", "श"), ("kh", "ख"), ("gh", "घ"),
+    ("th", "थ"), ("dh", "ध"), ("bh", "भ"), ("ph", "फ"), ("jh", "झ"),
+    ("ks", "क्स"), ("tr", "ट्र"), ("dr", "ड्र"), ("br", "ब्र"), ("pr", "प्र"),
+    ("kr", "क्र"), ("gr", "ग्र"), ("st", "स्ट"), ("sk", "स्क"), ("sp", "स्प"),
+    ("pl", "प्ल"), ("bl", "ब्ल"), ("kl", "क्ल"), ("gl", "ग्ल"), ("fl", "फ्ल"),
+    ("sl", "स्ल"),
+    ("b", "ब"), ("c", "क"), ("d", "द"), ("f", "फ"), ("g", "ग"),
+    ("h", "ह"), ("j", "ज"), ("k", "क"), ("l", "ल"), ("m", "म"),
+    ("n", "न"), ("p", "प"), ("q", "क"), ("r", "र"), ("s", "स"),
+    ("t", "त"), ("v", "व"), ("w", "व"), ("x", "क्स"), ("y", "य"),
+    ("z", "ज़"),
+]
+_VOWEL_SIGNS = [
+    ("aa", "ा"), ("ee", "ी"), ("ii", "ी"), ("oo", "ू"), ("uu", "ू"),
+    ("ai", "ै"), ("au", "ौ"), ("a", "ा"), ("e", "े"), ("i", "ि"),
+    ("o", "ो"), ("u", "ु"),
+]
+_INITIAL_VOWELS = {
+    "aa": "आ", "ee": "ई", "ii": "ई", "oo": "ऊ", "uu": "ऊ", "ai": "ऐ",
+    "au": "औ", "a": "अ", "e": "ए", "i": "इ", "o": "ओ", "u": "उ",
+}
+VIRAMA = "्"
+
+
+def _first_match(table: list[tuple[str, str]], word: str, pos: int) -> tuple[str, str] | None:
+    for source, target in table:
+        if word.startswith(source, pos):
+            return source, target
+    return None
+
+
+def transliterate_latin(word: str) -> str:
+    """Hinglish spelling for an unlisted word, so the Hindi voice reads it."""
+    lower = word.lower()
+    out: list[str] = []
+    pos = 0
+    last_was_consonant = False
+    while pos < len(lower):
+        consonant = _first_match(_CONSONANTS, lower, pos)
+        if consonant:
+            source, target = consonant
+            out.append(target)
+            pos += len(source)
+            # Two consonants in a row join without the inherent "a".
+            if len(source) == 1 and pos < len(lower) and _first_match(_CONSONANTS, lower, pos):
+                out.append(VIRAMA)
+            last_was_consonant = True
+            continue
+        vowel = _first_match(_VOWEL_SIGNS, lower, pos)
+        if vowel:
+            source, target = vowel
+            out.append(target if last_was_consonant else _INITIAL_VOWELS[source])
+            pos += len(source)
+            last_was_consonant = False
+            continue
+        out.append(lower[pos])
+        pos += 1
+        last_was_consonant = False
+    return "".join(out)
+
+
+def _speak_model_suffix(match: re.Match[str]) -> str:
+    return f" {DIGIT_WORDS[match.group(1)]} {LETTER_NAMES[match.group(2).lower()]} "
+
+
+def _speak_ordinal(match: re.Match[str]) -> str:
+    return f" {ORDINAL_WORDS.get(match.group(1), match.group(0))} "
+
 
 def _space_four_digit_codes(match: re.Match[str]) -> str:
     """A bay code is spoken digit by digit, never as a number."""
@@ -169,22 +315,30 @@ def normalize_for_piper(text: str) -> str:
         return ""
 
     spaced = re.sub(r"\b\d{4}\b", _space_four_digit_codes, cleaned)
+    spaced = MODEL_SUFFIX.sub(_speak_model_suffix, spaced)
+    spaced = ORDINAL.sub(_speak_ordinal, spaced)
 
     out: list[str] = []
     for token in TOKEN_PATTERN.findall(spaced):
-        if token.isalpha():
+        # Devanagari is alpha too, and must pass through untouched.
+        if token.isascii() and token.isalpha():
             lower = token.lower()
             if lower in ENGLISH_AS_DEVANAGARI:
                 out.append(ENGLISH_AS_DEVANAGARI[lower])
             elif lower in HINDI_WORDS:
                 out.append(HINDI_WORDS[lower])
+            elif len(lower) == 1 and lower in LETTER_NAMES:
+                # A plate or a badge letter is a name, not a word: "ke", not "ka".
+                out.append(LETTER_NAMES[lower])
+            elif len(lower) <= 3 and not any(vowel in lower for vowel in "aeiou"):
+                # KTM, ABS, CD: initials, so spell them out.
+                out.append(" ".join(LETTER_NAMES[ch] for ch in lower))
             else:
-                # Unknown Latin word: leave it. espeak will read it as English,
-                # which is correct for a name this file has not met yet.
-                out.append(token)
+                # Unlisted: Hinglish spelling keeps the Hindi voice in Hindi.
+                out.append(transliterate_latin(token))
         else:
             out.append(token)
 
     spoken = "".join(out)
-    spoken = re.sub(r"\s+", " ", spoken).strip()
+    spoken = re.sub(r"\s+", " ", spoken).strip().replace(" .", ".")
     return spoken

@@ -173,7 +173,9 @@ export default function AuttoWorkshopConsolePage() {
 
         speakWorkshopConfirmation({
           hindiText: data.spokenFeedback.shortReadback || data.spokenFeedback.hindiReadback,
-          englishText: data.spokenFeedback.shortReadback || data.spokenFeedback.englishReadback,
+          // English mode gets the English sentence, not a Hinglish stub: an
+          // English voice reading Hinglish is exactly the lisp people reported.
+          englishText: data.spokenFeedback.englishReadback,
           actionType: data.telemetry.parsedCommand.action,
           languageMode: ttsLanguage,
           muted: audioMuted

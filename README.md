@@ -80,7 +80,7 @@ Failure recovery is demoable too: `Test Noise` (under `tools`) rejects garage st
 ## 6. Verification
 
 ```bash
-npm run test:all   # 6 core + 6 E2E + 31 stress + 13 guardrail + 13 readback + 6 wake + 3 database checks
+npm run test:all   # 6 core + 6 E2E + 31 stress + 14 guardrail + 13 readback + 6 wake + 3 database checks
 npm run build
 ```
 
