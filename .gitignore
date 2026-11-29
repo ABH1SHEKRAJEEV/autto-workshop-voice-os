@@ -39,3 +39,9 @@ Thumbs.db
 .tmp-*.js
 .tmp-*.ts
 .tmp-ref/
+
+# Python sidecar (built in its own image, never committed)
+tts-service/__pycache__/
+tts-service/.venv/
+tts-service/model/
+tts-service/*.pyc

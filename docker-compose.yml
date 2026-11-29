@@ -11,6 +11,10 @@ services:
       # Optional Groq pass. Empty by default so zero-key boot is unchanged.
       - GROQ_API_KEY=${GROQ_API_KEY:-}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      # Only resolvable when the neural-tts profile is running. A failed lookup
+      # is how /api/tts learns that the sidecar is absent, so this is safe to set
+      # unconditionally.
+      - TTS_SERVICE_URL=http://tts:8001
     healthcheck:
       test:
         [
@@ -24,3 +28,22 @@ services:
       retries: 5
       start_period: 20s
     restart: unless-stopped
+
+  # Optional offline neural Hindi/Hinglish voice. Not started by default:
+  #   docker compose --profile neural-tts up --build
+  # No host port: only Next.js on 3000 is reachable from outside.
+  tts:
+    build:
+      context: ./tts-service
+    profiles: ["neural-tts"]
+    expose:
+      - "8001"
+    environment:
+      - ID_DIGITS=en
+    volumes:
+      # Weights are baked into the image; this keeps the HF cache warm across runs.
+      - tts-cache:/root/.cache/huggingface
+    restart: unless-stopped
+
+volumes:
+  tts-cache:

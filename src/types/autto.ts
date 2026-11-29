@@ -252,6 +252,21 @@ export interface RuntimeCapabilities {
   merchantName: string;
 }
 
+/**
+ * Which voice can actually speak right now. `TTS_SERVICE_URL` being present
+ * proves nothing, because compose sets it even when the neural profile is off.
+ * Only a successful /health probe with ready true counts as a local voice.
+ */
+export type TtsActiveBackend = "INDUS_LOCAL" | "GROQ_CLOUD" | "BROWSER_FALLBACK";
+
+export interface TtsStatusResponse {
+  ok: true;
+  indusReachable: boolean;
+  indusReady: boolean;
+  hasCloudVoice: boolean;
+  activeBackend: TtsActiveBackend;
+}
+
 export type VehiclesApiResponse =
   | {
       ok: true;

@@ -3,7 +3,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   CLOUD_VOICE_ID,
-  CLOUD_VOICE_LABEL,
   getActiveSpeechVoiceName,
   getSelectedSpeechVoiceName,
   getSpeechVoiceOptions,
@@ -19,6 +18,7 @@ import {
 import {
   InputEvidence,
   InputSourceType,
+  TtsActiveBackend,
   VoiceTelemetryEnvelope
 } from "@/types/autto";
 
@@ -32,7 +32,9 @@ export interface VoiceCommandConsoleProps {
   lastEnglishReadback: string;
   latestTelemetry: VoiceTelemetryEnvelope | null;
   /** Server reports a usable Groq key, so cloud readback is on offer. */
-  cloudVoiceAvailable?: boolean;
+  ttsBackend?: TtsActiveBackend;
+  /** The local sidecar answered /health but is still loading weights. */
+  ttsWarming?: boolean;
   onExecuteVoiceCommand: (
     utterance: string,
     source: InputSourceType,
@@ -184,7 +186,8 @@ export function VoiceCommandConsole({
   lastHindiReadback,
   lastEnglishReadback,
   latestTelemetry,
-  cloudVoiceAvailable = false,
+  ttsBackend = "BROWSER_FALLBACK",
+  ttsWarming = false,
   onExecuteVoiceCommand,
   onReplayLastReadback,
   onOpenPromptInspector
@@ -679,6 +682,18 @@ export function VoiceCommandConsole({
     inputRef.current?.focus();
   };
 
+  // Honest labels only. A label is shown when a probe proved that voice can
+  // actually speak, never because an environment variable exists.
+  const serverVoiceLabel =
+    ttsBackend === "INDUS_LOCAL"
+      ? "Neural: Indus Pocket (Local)"
+      : ttsBackend === "GROQ_CLOUD"
+      ? "Cloud: Groq Orpheus"
+      : ttsWarming
+      ? "Indus TTS Warming Up..."
+      : null;
+  const serverVoiceDisabled = ttsBackend === "BROWSER_FALLBACK";
+
   const circleCircumference = 87.96;
   const strokeDashoffset =
     circleCircumference - (countdownPercent / 100) * circleCircumference;
@@ -768,7 +783,7 @@ export function VoiceCommandConsole({
           </button>
           )}
 
-          {showTools && (voiceOptions.length > 0 || cloudVoiceAvailable) && (
+          {showTools && (voiceOptions.length > 0 || serverVoiceLabel) && (
             <label className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[2px] text-[10px] font-mono text-ticket-grey bg-pit-black border border-pit-line">
               voice
               <select
@@ -777,12 +792,14 @@ export function VoiceCommandConsole({
                   setSelectedSpeechVoiceName(e.target.value);
                   setSelectedVoice(e.target.value);
                 }}
-                className="bg-pit-slate text-ticket-ivory text-[11px] font-mono border border-pit-line rounded-[2px] px-1 py-0.5 max-w-[190px]"
-                title="Pick the least synthetic voice this machine has. Auto ranks natural and Indian voices first. Cloud readback needs an API key and falls back to the browser voice."
+                className="bg-pit-slate text-ticket-ivory text-[11px] font-mono border border-pit-line rounded-[2px] px-1 py-0.5 max-w-[210px]"
+                title="Pick the least synthetic voice this machine has. Auto ranks natural and Indian voices first. Neural is the local Indus sidecar, Cloud is Groq Orpheus; both fall back to the browser voice."
               >
                 <option value="">auto: {autoVoice}</option>
-                {cloudVoiceAvailable && (
-                  <option value={CLOUD_VOICE_ID}>{CLOUD_VOICE_LABEL}</option>
+                {serverVoiceLabel && (
+                  <option value={CLOUD_VOICE_ID} disabled={serverVoiceDisabled}>
+                    {serverVoiceLabel}
+                  </option>
                 )}
                 {voiceOptions.map((v) => (
                   <option key={v.name} value={v.name}>

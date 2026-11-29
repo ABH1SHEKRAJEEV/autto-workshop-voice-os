@@ -22,14 +22,28 @@ docker compose up --build
 
 Open http://localhost:3000. Health probe: http://localhost:3000/api/health
 
-The container runs the Next.js standalone build as a non-root user (uid 1001) and writes its JSON database to `/tmp/.autto-data`, so the image stays read-only. The image fetches nothing at build time: no Google Fonts, no CDN, no registry access beyond the base image and npm packages. A judge can build offline.
+The container runs the Next.js standalone build as a non-root user (uid 1001) and writes its JSON database to `/tmp/.autto-data`, so the image stays read-only. The default image fetches nothing at build time: no Google Fonts, no CDN, no registry access beyond the base image and npm packages. A judge can build offline.
+
+### Optional: offline neural Hindi/Hinglish voice
+
+```bash
+docker compose --profile neural-tts up --build
+```
+
+Adds one internal-only service, `tts` (no host port), running `Indus-Labs/indus-pocket-tts` on CPU. It exists because the three voices a plain Windows machine ships are all `en-US`, which reads the shop's Hinglish like a screen reader. The profile is opt-in so the default `docker compose up --build` stays a sub-minute build with no ML downloads.
+
+- The ~440 MB CC-BY-4.0 model is downloaded once, at build time, pinned to the revision this app was tested against. No `HF_TOKEN` and no API key, by design.
+- The weights are baked into the `tts` image, so runtime is 100% offline. The named volume only keeps the Hugging Face cache warm between rebuilds.
+- Only `autto` publishes a port. `GET /api/tts` probes the sidecar's `/health` with a 300 ms budget; if the profile is off, Docker DNS fails in milliseconds and the console says `Browser TTS`, not a fake `Indus Active`.
+- While weights load, the menu reads `Indus TTS Warming Up...` and the app re-polls. Readback never blocks on it: the browser voice speaks until the sidecar answers `ready: true`.
+- Voice model attribution: [Indus-Labs/indus-pocket-tts](https://huggingface.co/Indus-Labs/indus-pocket-tts), weights CC-BY-4.0, a derivative of [Kyutai Pocket TTS](https://huggingface.co/kyutai/pocket-tts) (CC-BY-4.0), used under Kyutai's prohibited-use terms (no impersonation or cloning, no deceptive calls). The sidecar code in `tts-service/` is MIT. The spoken text is normalised to code-mixed Devanagari in `tts-service/hinglish_normalizer.py`; nothing is stored or logged.
 
 ### Zero-Key Guarantee
 
 No `.env` file, no API key, no manual step. The app boots and works end to end on the deterministic Hinglish engine:
 
 - Gemini NLU is optional. With no `GEMINI_API_KEY`, the header badge reports `Local Hinglish Engine (API Key Not Set)` and every command still parses locally.
-- Cloud readback is optional. With a `GROQ_API_KEY`, the `voice` menu offers `cloud: Groq Orpheus` for the spoken confirmation. With no key, or a rejected one, the readback falls back to the ranked browser voice and says nothing it did not do.
+- Readback voices are optional. The `voice` menu offers `Neural: Indus Pocket (Local)` when the `neural-tts` profile is running, `Cloud: Groq Orpheus` when a `GROQ_API_KEY` exists, and otherwise nothing but the ranked browser voice. The labels come from a `/health` probe, never from an environment variable, so no badge claims a voice that is not there. One failed request latches the server voice off for the session instead of retrying on every command.
 - Twilio WhatsApp Cloud dispatch is optional. With no credentials, the customer receipt drawer and wa.me link handle delivery.
 - Every rupee figure is computed in `src/lib/billingEngine.ts`. Never by the LLM, and never in the browser.
 
@@ -58,7 +72,7 @@ Failure recovery is demoable too: `Test Noise` (under `tools`) rejects garage st
 ## 6. Verification
 
 ```bash
-npm run test:all   # 6 core + 6 E2E + 31 stress + 11 guardrail + 8 cloud voice checks
+npm run test:all   # 6 core + 6 E2E + 31 stress + 11 guardrail + 13 readback checks
 npm run build
 ```
 
@@ -72,8 +86,9 @@ Coverage includes RTO and phone fuzzing, spoken quantity extraction, cross-claus
 | `src/lib/billingEngine.ts` | GST inclusive splits, udhaar balances, voice undo (never touched by the LLM) |
 | `src/lib/upiGenerator.ts` | Server-locked NPCI UPI URI and deterministic 25x25 QR matrix |
 | `src/lib/db.ts` | JSON workshop database, seed floor, history recall briefing |
-| `src/lib/ttsEngine.ts` | Earcons, ranked browser voice, optional cloud readback under one echo guard |
-| `src/app/api/tts/route.ts` | Cloud readback proxy: key stays server-side, cached, backs off on a rejected key |
+| `src/lib/ttsEngine.ts` | Earcons, ranked browser voice, neural or cloud readback under one echo guard, one-failure latch |
+| `src/app/api/tts/route.ts` | `GET` voice probe; `POST` sidecar then cloud then 503, cached per provider, key stays server-side |
+| `tts-service/` | Optional CPU sidecar: Indus Pocket TTS, Devanagari normaliser, FastAPI, no host port, no secrets |
 | `src/lib/requestGuard.ts` | Rejects cross-site writes against the local APIs |
 | `src/app/api/voice-command/route.ts` | Voice action dispatch plus zero-write recovery paths |
 | `src/app/api/vehicles/route.ts` | Floor state plus `runtimeCapabilities` (booleans only, no secrets) |

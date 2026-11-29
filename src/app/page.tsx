@@ -9,6 +9,7 @@ import { UdhaarLedgerDrawer } from "@/components/UdhaarLedgerDrawer";
 import { Round1InspectorModal } from "@/components/Round1InspectorModal";
 import {
   getCachedBrowserVoices,
+  setActiveTtsBackend,
   speakWorkshopConfirmation,
   subscribeEchoGuard
 } from "@/lib/ttsEngine";
@@ -18,6 +19,7 @@ import {
   InputSourceType,
   RuntimeCapabilities,
   SendWhatsAppApiResponse,
+  TtsStatusResponse,
   VehiclesApiResponse,
   VoiceCommandApiResponse,
   VoiceTelemetryEnvelope,
@@ -45,6 +47,7 @@ export default function AuttoWorkshopConsolePage() {
     english: string;
     short?: string;
   } | null>(null);
+  const [ttsStatus, setTtsStatus] = useState<TtsStatusResponse | null>(null);
 
   // Subscribe to Echo-Guard state and pre-warm Chromium Indian voices (MP-03)
   useEffect(() => {
@@ -53,6 +56,38 @@ export default function AuttoWorkshopConsolePage() {
       setIsSpeakingReadback(locked);
     });
     return unsubscribe;
+  }, []);
+
+  // Which voice can actually speak. Deliberately separate from the first state
+  // load: this probe never delays the workshop floor, and it re-polls while the
+  // neural sidecar is still loading weights instead of claiming it is ready.
+  useEffect(() => {
+    let cancelled = false;
+    let timer: number | null = null;
+    let polls = 0;
+
+    const probe = async () => {
+      try {
+        const res = await fetch("/api/tts", { cache: "no-store" });
+        if (!res.ok) return;
+        const status = (await res.json()) as TtsStatusResponse;
+        if (cancelled) return;
+        setTtsStatus(status);
+        setActiveTtsBackend(status.activeBackend);
+        if (status.indusReachable && !status.indusReady && polls < 4) {
+          polls += 1;
+          timer = window.setTimeout(probe, 3000);
+        }
+      } catch {
+        // No probe answer means the browser voice stays in charge.
+      }
+    };
+
+    probe();
+    return () => {
+      cancelled = true;
+      if (timer !== null) window.clearTimeout(timer);
+    };
   }, []);
 
   const fetchInitialWorkshopState = useCallback(async () => {
@@ -376,7 +411,8 @@ export default function AuttoWorkshopConsolePage() {
             latestReadback?.english ?? activeJobCard.lastSpokenReadbackEnglish
           }
           latestTelemetry={latestTelemetry}
-          cloudVoiceAvailable={runtimeCapabilities?.hasCloudVoice ?? false}
+          ttsBackend={ttsStatus?.activeBackend ?? "BROWSER_FALLBACK"}
+          ttsWarming={Boolean(ttsStatus?.indusReachable && !ttsStatus?.indusReady)}
           onExecuteVoiceCommand={handleExecuteVoiceCommand}
           onReplayLastReadback={() =>
             speakWorkshopConfirmation({

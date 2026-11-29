@@ -1,6 +1,6 @@
 "use client";
 
-import { VoiceActionType } from "@/types/autto";
+import { TtsActiveBackend, VoiceActionType } from "@/types/autto";
 
 export type WorkshopEarconType =
   | "EARCON_BAY_CHECKIN"
@@ -183,10 +183,31 @@ const VOICE_PREF_KEY = "autto-speech-voice";
  * Nothing here runs unless the server reports a usable key.
  */
 export const CLOUD_VOICE_ID = "__cloud_voice__";
-export const CLOUD_VOICE_LABEL = "cloud: Groq Orpheus";
 
-const CLOUD_VOICE_TIMEOUT_MS = 4500;
-const CLOUD_VOICE_BACKOFF_MS = 60_000;
+/**
+ * A server voice exists only when GET /api/tts says so. Compose sets
+ * TTS_SERVICE_URL even with the neural profile off, so believing an env var here
+ * would print "Indus Active" and fire a 503 on every command.
+ */
+let activeBackend: TtsActiveBackend = "BROWSER_FALLBACK";
+
+// One failed request is enough. After that the browser voice speaks until the
+// page reloads or the user picks a voice again, and /api/tts is not touched.
+let serverVoiceLatchedOff = false;
+
+export function setActiveTtsBackend(backend: TtsActiveBackend): void {
+  activeBackend = backend;
+}
+
+export function getActiveTtsBackend(): TtsActiveBackend {
+  return activeBackend;
+}
+
+export function isServerVoiceAvailable(): boolean {
+  return activeBackend !== "BROWSER_FALLBACK" && !serverVoiceLatchedOff;
+}
+
+const SERVER_VOICE_TIMEOUT_MS = 4000;
 const MAX_CACHED_CLIPS = 12;
 
 function scoreVoice(
@@ -232,6 +253,9 @@ export function getSelectedSpeechVoiceName(): string {
 
 export function setSelectedSpeechVoiceName(name: string): void {
   if (typeof window === "undefined") return;
+  // Picking a voice again is a deliberate retry, so the cooldown from an old
+  // failure is cleared here and nowhere else.
+  serverVoiceLatchedOff = false;
   try {
     if (name) window.localStorage.setItem(VOICE_PREF_KEY, name);
     else window.localStorage.removeItem(VOICE_PREF_KEY);
@@ -295,11 +319,16 @@ export function getActiveSpeechVoiceName(): string {
 }
 
 export function isCloudVoiceSelected(): boolean {
-  return getSelectedSpeechVoiceName() === CLOUD_VOICE_ID;
+  if (serverVoiceLatchedOff) return false;
+  if (activeBackend === "BROWSER_FALLBACK") return false;
+  const preference = getSelectedSpeechVoiceName();
+  if (preference === CLOUD_VOICE_ID) return true;
+  // An explicit browser voice is a choice, not a default. Respect it.
+  if (preference) return false;
+  // No preference yet: speak with the good voice when one is genuinely there.
+  return true;
 }
 
-let cloudVoiceDisabledUntil = 0;
-let cloudVoiceMissingOnServer = false;
 let activeClipAudio: HTMLAudioElement | null = null;
 const clipUrlCache = new Map<string, string>();
 const clipUrlOrder: string[] = [];
@@ -369,15 +398,17 @@ function speakWithBrowserVoice(spokenText: string, preferHindi: boolean): void {
 }
 
 /**
- * Speak the same line through Groq Orpheus, and hand back to the browser voice
- * the moment anything is off: no key, a rejected key, a slow network, or an
- * Audio element the autoplay policy refuses. The echo guard stays locked across
- * the failover, so the mic never hears either attempt.
+ * Speak the same line through the local sidecar or Groq, and hand back to the
+ * browser voice the moment anything is off: no backend, a stopped sidecar, a
+ * rejected key, a slow network, or an Audio element the autoplay policy
+ * refuses. The echo guard stays locked across the failover, so the mic never
+ * hears either attempt. The first failure latches the server voice off, which is
+ * what keeps a stopped sidecar from printing a red 503 on every command.
  */
-function speakWithCloudVoice(spokenText: string, preferHindi: boolean): void {
+function speakWithServerVoice(spokenText: string, preferHindi: boolean): void {
   const fallback = () => speakWithBrowserVoice(spokenText, preferHindi);
 
-  if (cloudVoiceMissingOnServer || Date.now() < cloudVoiceDisabledUntil) {
+  if (!isCloudVoiceSelected()) {
     fallback();
     return;
   }
@@ -420,26 +451,18 @@ function speakWithCloudVoice(spokenText: string, preferHindi: boolean): void {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text: spokenText }),
-    signal: AbortSignal.timeout(CLOUD_VOICE_TIMEOUT_MS)
+    signal: AbortSignal.timeout(SERVER_VOICE_TIMEOUT_MS)
   })
     .then(async (response) => {
       if (!response.ok) {
-        let reason = "";
-        try {
-          const payload = (await response.json()) as { reason?: string };
-          reason = payload.reason || "";
-        } catch {
-          reason = "";
-        }
-        // A machine with no key should not pay a request on every sentence.
-        if (reason === "CLOUD_VOICE_NOT_CONFIGURED") cloudVoiceMissingOnServer = true;
-        else cloudVoiceDisabledUntil = Date.now() + CLOUD_VOICE_BACKOFF_MS;
+        serverVoiceLatchedOff = true;
         fallback();
         return;
       }
 
       const blob = await response.blob();
       if (blob.size === 0) {
+        serverVoiceLatchedOff = true;
         fallback();
         return;
       }
@@ -448,7 +471,7 @@ function speakWithCloudVoice(spokenText: string, preferHindi: boolean): void {
       playClipUrl(url);
     })
     .catch(() => {
-      cloudVoiceDisabledUntil = Date.now() + CLOUD_VOICE_BACKOFF_MS;
+      serverVoiceLatchedOff = true;
       fallback();
     });
 }
@@ -494,7 +517,7 @@ export function speakWorkshopConfirmation(params: {
   const spokenText = compactForSpeech(textToSpeak, !preferHindi);
 
   if (isCloudVoiceSelected()) {
-    speakWithCloudVoice(spokenText, preferHindi);
+    speakWithServerVoice(spokenText, preferHindi);
     return;
   }
 
