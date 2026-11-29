@@ -316,9 +316,12 @@ const MAX_SPOKEN_CHARS = 380;
 
 function compactForSpeech(text: string, english: boolean): string {
   const cleaned = text
-    // Keep what is inside the brackets: "(Rs 680)" is money the mechanic needs,
-    // while dropping the brackets alone keeps the sentence readable.
-    .replace(/[()]/g, " ")
+    // Keep the brackets that carry money, drop the ones that carry part specs:
+    // "(Rs 680)" is worth saying, "(4Ah / 5Ah)" and "(NGK / Bosch Standard)" are
+    // not, and spoken as units they become nonsense.
+    .replace(/\(([^)]*)\)/g, (_m, inner: string) =>
+      /(?:rs|inr|rupaye)/i.test(inner) ? ` ${inner} ` : " "
+    )
     .replace(/\s+/g, " ")
     .replace(/\s+([.,])/g, "$1")
     .replace(/(^|\s)Rs\.?\s*/g, (_m, lead) => lead + (english ? "rupees " : "rupaye "))

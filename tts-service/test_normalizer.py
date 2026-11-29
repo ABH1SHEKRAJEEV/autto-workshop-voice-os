@@ -25,6 +25,10 @@ CORPUS = [
     "GST 189.15, HSN 9987, UPI, WhatsApp, OTP, QR, ABS.",
     "Payment successful, report WhatsApp par bhej diya.",
     "Udhaar 610 rupaye, UPI se jama karna hai.",
+    "Aakhri item hata diya. Naya total 1210 rupaye hai.",
+    "Maintenance-Free Battery (4Ah / 5Ah), Drive Chain and Wheel Alignment, Tubeless Tyre Puncture, Bosch Bendix.",
+    "Gaadi 4821 customer Meera Nair, Salim Thomas, Raju.",
+    "Battery ABC NGK ABS KTM, 12V, 4Ah.",
     "Pichli baar problem thi: Heavy clutch slippage in 3rd and 4th gear. Kaam hua: "
     "Clutch Friction Plate Assembly (Rs 680). Warning likhi thi: Chain sprocket kit "
     "teeth showing wear - replace on next service.",
@@ -40,6 +44,9 @@ EXPECTED = {
     "स्लिपेज": "slippage is a shop word, never the letter-by-letter guess",
     "थर्ड": "3rd is an ordinal, not a badge",
     "असेंबली": "assembly appears in every clutch job",
+    "आइटम": "item was read as iteem before it was listed",
+    "टूबलेस": "tubeless must not double the opening stop",
+    "ए बी सी": "a short uppercase token is initials, never a guessed word",
 }
 
 

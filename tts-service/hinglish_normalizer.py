@@ -91,6 +91,15 @@ ENGLISH_AS_DEVANAGARI = {
     # the words that actually appear in readbacks; the generic fallback turns
     # "heavy" into "हेअव्य" and "assembly" into "अस्सेम्ब्लय", which is not
     # understandable even though it is Devanagari.
+    # Words found by sweeping every readback the app can actually produce.
+    "item": "आइटम", "items": "आइटम्स", "jud": "जुड़", "silencer": "साइलेंसर",
+    "welding": "वेल्डिंग", "bajaye": "बजाये", "drive": "ड्राइव", "free": "फ्री",
+    "maintenance": "मेंटेनेंस", "ah": "ए एच", "alignment": "अलाइनमेंट", "bendix": "बेंडिक्स",
+    "bosch": "बॉश", "puncture": "पंचर", "save": "सेव", "tubeless": "टूबलेस",
+    "way": "वे", "wheel": "व्हील", "pe": "पे", "aaj": "आज", "warnings": "वॉर्निंग्स",
+    "meera": "मीरा", "raju": "राजू", "salim": "सलीम", "thomas": "थॉमस",
+    "nair": "नायर", "coupler": "कपलर",
+    "tighten": "टाइटन", "overhaul": "ओवरहॉल", "grease": "ग्रीस", "wash": "वॉश",
     "advisory": "एडवाइजरी", "alert": "अलर्ट", "agli": "अगली", "air": "एयर",
     "and": "एंड", "assembly": "असेंबली", "auto": "ऑटो", "balance": "बैलेंस",
     "billed": "बिल्ड", "cable": "केबल", "card": "कार्ड", "clean": "क्लीन",
@@ -330,8 +339,10 @@ def normalize_for_piper(text: str) -> str:
             elif len(lower) == 1 and lower in LETTER_NAMES:
                 # A plate or a badge letter is a name, not a word: "ke", not "ka".
                 out.append(LETTER_NAMES[lower])
-            elif len(lower) <= 3 and not any(vowel in lower for vowel in "aeiou"):
-                # KTM, ABS, CD: initials, so spell them out.
+            elif len(lower) <= 4 and (
+                token.isupper() or not any(vowel in lower for vowel in "aeiou")
+            ):
+                # KTM, ABS, NGK, ABC: initials are spelled out, never guessed.
                 out.append(" ".join(LETTER_NAMES[ch] for ch in lower))
             else:
                 # Unlisted: Hinglish spelling keeps the Hindi voice in Hindi.
