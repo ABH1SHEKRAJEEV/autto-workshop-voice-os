@@ -215,7 +215,7 @@ export function VoiceCommandConsole({
   const [micNotice, setMicNotice] = useState<string | null>(null);
   // Wake word, deck and tools are opt-in so a first-timer sees one primary action.
   // Armed by default: a wake word nobody switched on is not a wake word.
-  const [wakeEnabled, setWakeEnabled] = useState(true);
+  const [wakeEnabled, setWakeEnabled] = useState(false);
   const [wakeSupported, setWakeSupported] = useState(false);
   const [showDeck, setShowDeck] = useState(false);
   const [showTools, setShowTools] = useState(false);
@@ -424,6 +424,27 @@ export function VoiceCommandConsole({
   useEffect(() => {
     wakeEnabledRef.current = wakeEnabled;
   }, [wakeEnabled]);
+
+  // The mic must not open before the visitor touches the page. Chrome's speech
+  // service uploads audio to Google, and everything else here works offline, so
+  // the first gesture arms the wake word and the toggle can still turn it off.
+  useEffect(() => {
+    if (wakeEnabled || !wakeSupported) return;
+    const arm = () => {
+      setWakeEnabled(true);
+      window.removeEventListener("pointerdown", arm);
+      window.removeEventListener("keydown", arm);
+    };
+    window.addEventListener("pointerdown", arm);
+    window.addEventListener("keydown", arm);
+    return () => {
+      window.removeEventListener("pointerdown", arm);
+      window.removeEventListener("keydown", arm);
+    };
+    // wakeEnabled stays out of the deps on purpose: toggling it off must not
+    // re-arm on the next click, or the off switch would be a lie.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wakeSupported]);
 
   // A mic problem that has been fixed should not keep shouting. The sentence
   // stays long enough to read, then the bar goes back to its normal state.
@@ -946,7 +967,7 @@ export function VoiceCommandConsole({
             aria-pressed={wakeEnabled}
             title={
               wakeSupported
-                ? "Say 'hey auto' or 'autto' to start listening without touching the screen. The speech service hears the brand as auto or otto, so all three work. Uses the browser speech service."
+                ? "Say 'hey auto' or 'autto' to start listening without touching the screen. The speech service hears the brand as auto or otto, so all three work. Arms on your first click and needs internet; the buttons work offline."
                 : "Wake word needs Chrome or Edge speech recognition"
             }
             className={`shrink-0 px-2.5 py-2 rounded-[2px] text-xs font-mono border transition-colors disabled:opacity-35 disabled:cursor-not-allowed ${

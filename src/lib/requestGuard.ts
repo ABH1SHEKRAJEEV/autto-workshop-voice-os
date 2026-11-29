@@ -27,3 +27,30 @@ export const CROSS_SITE_REJECTION = {
   error:
     "Cross-site request rejected. Open the AUTTO console directly at http://localhost:3000."
 };
+
+/**
+ * Sliding-window limiter, one bucket per client key. The map holds at most one
+ * entry per client and resets wholesale past 1000 clients, so a spoofed
+ * x-forwarded-for cannot grow it without bound.
+ */
+export function createRateLimiter(
+  limit: number,
+  windowMs = 60_000
+): (clientKey: string) => boolean {
+  const buckets = new Map<string, number[]>();
+
+  return (clientKey: string): boolean => {
+    if (buckets.size > 1000) buckets.clear();
+    const now = Date.now();
+    const stamps = (buckets.get(clientKey) || []).filter(
+      (stamp) => stamp > now - windowMs
+    );
+    if (stamps.length >= limit) {
+      buckets.set(clientKey, stamps);
+      return false;
+    }
+    stamps.push(now);
+    buckets.set(clientKey, stamps);
+    return true;
+  };
+}

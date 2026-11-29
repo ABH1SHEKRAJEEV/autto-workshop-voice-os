@@ -80,11 +80,11 @@ Failure recovery is demoable too: `Test Noise` (under `tools`) rejects garage st
 ## 6. Verification
 
 ```bash
-npm run test:all   # 6 core + 6 E2E + 31 stress + 12 guardrail + 13 readback + 6 wake checks
+npm run test:all   # 6 core + 6 E2E + 31 stress + 13 guardrail + 13 readback + 6 wake + 3 database checks
 npm run build
 ```
 
-Coverage includes RTO and phone fuzzing, spoken quantity extraction, cross-clause noun retention, GST line invariants, idempotent WhatsApp settlement, locked merchant VPA, QR determinism, prompt injection, noise rejection, invalid phone rejection and unpriced custom jobs.
+Coverage includes RTO and phone fuzzing, spoken quantity extraction, cross-clause noun retention, GST line invariants, idempotent WhatsApp settlement, locked merchant VPA, real QR encoding, database crash recovery, prompt injection, noise rejection, invalid phone rejection and unpriced custom jobs.
 
 ## 7. Architecture
 
@@ -92,7 +92,7 @@ Coverage includes RTO and phone fuzzing, spoken quantity extraction, cross-claus
 | --- | --- |
 | `src/lib/intentParser.ts` | Gemini or Groq structured NLU, shape-coerced, with a deterministic Hinglish fallback and a 6-action contract |
 | `src/lib/billingEngine.ts` | GST inclusive splits, udhaar balances, voice undo (never touched by the LLM) |
-| `src/lib/upiGenerator.ts` | Server-locked NPCI UPI URI and deterministic 25x25 QR matrix |
+| `src/lib/upiGenerator.ts` | Server-locked NPCI UPI URI and a real scannable QR (qrcode-generator) |
 | `src/lib/db.ts` | JSON workshop database, seed floor, history recall briefing |
 | `src/lib/ttsEngine.ts` | Earcons, ranked browser voice, neural or cloud readback under one echo guard, one-failure latch |
 | `src/app/api/tts/route.ts` | `GET` voice probe; `POST` sidecar then cloud then 503, cached per provider, key stays server-side |

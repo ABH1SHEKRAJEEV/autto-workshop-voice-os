@@ -55,11 +55,11 @@ check("No lucide-react or external icon imports", () => {
   assert.deepStrictEqual(hits, [], `icon library imported in: ${hits.join(", ")}`);
 });
 
-check("Dependency set stays at the locked five", () => {
+check("Dependency set stays at the locked six", () => {
   const pkg = JSON.parse(read("package.json")) as { dependencies: Record<string, string> };
   assert.deepStrictEqual(
     Object.keys(pkg.dependencies).sort(),
-    ["fuse.js", "next", "react", "react-dom", "zod"]
+    ["fuse.js", "next", "qrcode-generator", "react", "react-dom", "zod"]
   );
 });
 
@@ -160,6 +160,17 @@ check("DESIGN.md keeps the canonical sections and the real type ramp", () => {
 // 7. Readback audio is an object URL. Without blob: in media-src, production
 // Chrome refuses the clip with MEDIA_ERR_SRC_NOT_SUPPORTED and the client falls
 // back to the system voice, which sounds like nothing is wrong.
+check("The readback length cap is the same on both sides of the container", () => {
+  const routeCap = (read("src/app/api/tts/route.ts").match(/MAX_SPOKEN_CHARS = (\d+)/) || [])[1];
+  const sidecarCap = (read("tts-service/server.py").match(/MAX_TEXT_CHARS = (\d+)/) || [])[1];
+  assert.ok(routeCap, "the route must declare MAX_SPOKEN_CHARS");
+  assert.strictEqual(
+    routeCap,
+    sidecarCap,
+    "route and sidecar caps drifted: a longer line silently becomes a 503"
+  );
+});
+
 check("CSP allows blob media for the fetched readback", () => {
   const config = read("next.config.mjs");
   assert.ok(

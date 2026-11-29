@@ -7,6 +7,9 @@ services:
       - NODE_ENV=production
       - PORT=3000
       - HOSTNAME=0.0.0.0
+      # No volume on purpose: every rebuild starts from the documented seed, so
+      # the five-step demo lands on the same rupees. Add a named volume for
+      # /tmp/.autto-data when this stops being a demo.
       - AUTTO_DATA_DIR=/tmp/.autto-data
       # Optional Groq pass. Empty by default so zero-key boot is unchanged.
       - GROQ_API_KEY=${GROQ_API_KEY:-}

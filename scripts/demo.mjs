@@ -103,6 +103,7 @@ async function main() {
 
   if (!status || status.activeBackend !== "INDUS_LOCAL") {
     log(`the app is up but the Hindi voice is not. Backend: ${status ? status.activeBackend : "unknown"}`);
+    if (status?.localVoiceError) log(`voice error: ${status.localVoiceError}`);
     log("Check: docker compose --profile neural-tts logs tts");
     process.exit(1);
   }

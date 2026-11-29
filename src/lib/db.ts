@@ -268,17 +268,28 @@ export function loadDatabaseState(): AuttoDatabaseState {
     return structuredClone(inMemoryFallbackState);
   }
 
-  try {
-    if (fs.existsSync(DB_FILE)) {
-      const raw = fs.readFileSync(DB_FILE, "utf-8");
-      const parsed = JSON.parse(raw) as AuttoDatabaseState;
-      if (parsed && parsed.vehicles && parsed.jobCards) {
-        inMemoryFallbackState = parsed;
-        return structuredClone(parsed);
-      }
+  if (fs.existsSync(DB_FILE)) {
+    const raw = fs.readFileSync(DB_FILE, "utf-8");
+    let parsed: AuttoDatabaseState | null = null;
+    try {
+      parsed = JSON.parse(raw) as AuttoDatabaseState;
+    } catch {
+      parsed = null;
     }
-  } catch {
-    // Fall back to fresh seeded state if file is missing or unreadable
+
+    if (!parsed || !parsed.vehicles || !parsed.jobCards) {
+      // A truncated file means a crash mid-write. Starting again on seed data
+      // would look fine while every real bill is gone, so keep the evidence and
+      // refuse to run until someone looks at it.
+      const corruptPath = `${DB_FILE}.corrupt-${Date.now()}`;
+      fs.renameSync(DB_FILE, corruptPath);
+      throw new Error(
+        `Workshop database is unreadable. Saved as ${path.basename(corruptPath)}. Restore a backup before billing again.`
+      );
+    }
+
+    inMemoryFallbackState = parsed;
+    return structuredClone(parsed);
   }
 
   const seeded = createSeedDatabaseState();
@@ -286,6 +297,9 @@ export function loadDatabaseState(): AuttoDatabaseState {
   return structuredClone(seeded);
 }
 
+// shortcut: history is never pruned and the whole file is rewritten per save.
+// That is right for one workshop; move to SQLite when history passes a few
+// thousand rows or saves start to feel slow.
 export function saveDatabaseState(
   state: AuttoDatabaseState
 ): AuttoDatabaseState {
@@ -294,16 +308,17 @@ export function saveDatabaseState(
     lastUpdatedIso: new Date().toISOString()
   };
 
-  inMemoryFallbackState = structuredClone(stamped);
-
-  try {
-    if (!fs.existsSync(DB_DIR)) {
-      fs.mkdirSync(DB_DIR, { recursive: true });
-    }
-    fs.writeFileSync(DB_FILE, JSON.stringify(stamped, null, 2), "utf-8");
-  } catch {
-    // Read-only runtime environments still retain full in-memory persistence
+  if (!fs.existsSync(DB_DIR)) {
+    fs.mkdirSync(DB_DIR, { recursive: true });
   }
+
+  // Write beside the real file, then rename. A crash mid-write then leaves the
+  // previous save intact, instead of a truncated file that reads as corrupt.
+  const tmpFile = `${DB_FILE}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(stamped, null, 2), "utf-8");
+  fs.renameSync(tmpFile, DB_FILE);
+
+  inMemoryFallbackState = structuredClone(stamped);
 
   return stamped;
 }

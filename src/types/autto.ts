@@ -267,6 +267,8 @@ export interface TtsStatusResponse {
   activeBackend: TtsActiveBackend;
   /** Which voice the sidecar reports, e.g. "piper hi_IN (pratham)". */
   localVoice: string | null;
+  /** Why the sidecar could not load its voice, when it could not. */
+  localVoiceError: string | null;
 }
 
 export type VehiclesApiResponse =

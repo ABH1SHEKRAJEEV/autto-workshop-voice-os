@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
   CROSS_SITE_REJECTION,
+  createRateLimiter,
   isTrustedBrowserRequest
 } from "@/lib/requestGuard";
 import { TtsActiveBackend, TtsStatusResponse } from "@/types/autto";
@@ -47,7 +48,6 @@ let workingAttempt: SpeechAttempt | null = null;
 const audioCache = new Map<string, CachedAudio>();
 const MAX_CACHED_LINES = 32;
 
-const callBuckets = new Map<string, number[]>();
 
 function readGroqKey(): string | null {
   const key = process.env.GROQ_API_KEY;
@@ -63,15 +63,7 @@ function readTtsServiceUrl(): string | null {
   return url.replace(/\/+$/, "");
 }
 
-function withinRateLimit(clientKey: string): boolean {
-  const now = Date.now();
-  const windowStart = now - 60_000;
-  const stamps = (callBuckets.get(clientKey) || []).filter((t) => t > windowStart);
-  if (stamps.length >= MAX_CLOUD_CALLS_PER_MINUTE) return false;
-  stamps.push(now);
-  callBuckets.set(clientKey, stamps);
-  return true;
-}
+const withinRateLimit = createRateLimiter(MAX_CLOUD_CALLS_PER_MINUTE);
 
 function refusal(status: number, reason: string, error: string): NextResponse {
   return NextResponse.json({ ok: false, reason, error }, { status });
@@ -123,6 +115,7 @@ export async function GET(): Promise<NextResponse<TtsStatusResponse>> {
   let indusReachable = false;
   let indusReady = false;
   let localVoice: string | null = null;
+  let localVoiceError: string | null = null;
 
   if (serviceUrl) {
     try {
@@ -136,9 +129,12 @@ export async function GET(): Promise<NextResponse<TtsStatusResponse>> {
           const payload = (await health.json()) as {
             ready?: boolean;
             model?: string;
+            error?: string | null;
           };
           indusReady = payload?.ready === true;
           localVoice = typeof payload?.model === "string" ? payload.model : null;
+          localVoiceError =
+            typeof payload?.error === "string" ? payload.error : null;
         } catch {
           indusReady = false;
         }
@@ -158,7 +154,15 @@ export async function GET(): Promise<NextResponse<TtsStatusResponse>> {
       : "BROWSER_FALLBACK";
 
   return NextResponse.json(
-    { ok: true, indusReachable, indusReady, hasCloudVoice, activeBackend, localVoice },
+    {
+      ok: true,
+      indusReachable,
+      indusReady,
+      hasCloudVoice,
+      activeBackend,
+      localVoice,
+      localVoiceError
+    },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

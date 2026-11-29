@@ -222,10 +222,6 @@ export function getActiveTtsBackend(): TtsActiveBackend {
   return activeBackend;
 }
 
-export function isServerVoiceAvailable(): boolean {
-  return activeBackend !== "BROWSER_FALLBACK" && !serverVoiceLatchedOff;
-}
-
 const SERVER_VOICE_TIMEOUT_MS = 4000;
 const MAX_CACHED_CLIPS = 12;
 

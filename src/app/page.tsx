@@ -86,7 +86,7 @@ export default function AuttoWorkshopConsolePage() {
         if (cancelled) return;
         setTtsStatus(status);
         setActiveTtsBackend(status.activeBackend);
-        if (status.indusReachable && !status.indusReady && polls < 4) {
+        if (status.indusReachable && !status.indusReady && polls < 20) {
           polls += 1;
           timer = window.setTimeout(probe, 3000);
         }

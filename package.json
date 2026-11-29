@@ -13,13 +13,15 @@
     "verify:stress": "npx tsx scripts/argon-high-stress-test.ts",
     "verify:guardrails": "npx tsx scripts/verify-guardrails.ts",
     "verify:tts": "npx tsx scripts/verify-tts.ts",
-    "test:all": "npx tsx scripts/verify-task1.ts && npx tsx scripts/verify-e2e.ts && npx tsx scripts/argon-high-stress-test.ts && npx tsx scripts/verify-guardrails.ts && npx tsx scripts/verify-tts.ts && npx tsx scripts/verify-wake.ts",
+    "test:all": "npx tsx scripts/verify-task1.ts && npx tsx scripts/verify-e2e.ts && npx tsx scripts/argon-high-stress-test.ts && npx tsx scripts/verify-guardrails.ts && npx tsx scripts/verify-tts.ts && npx tsx scripts/verify-wake.ts && npx tsx scripts/verify-db.ts",
     "verify:wake": "npx tsx scripts/verify-wake.ts",
-    "demo": "node scripts/demo.mjs"
+    "demo": "node scripts/demo.mjs",
+    "verify:db": "npx tsx scripts/verify-db.ts"
   },
   "dependencies": {
     "fuse.js": "^7.0.0",
     "next": "^14.2.35",
+    "qrcode-generator": "1.5.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "zod": "^4.6.7"

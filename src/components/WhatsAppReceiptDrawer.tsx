@@ -8,7 +8,7 @@ import {
 } from "@/components/icons/AuttoIcons";
 import {
   buildLockedUpiPaymentPayload,
-  generateDeterministicQrMatrix
+  generateUpiQrSvg
 } from "@/lib/upiGenerator";
 import {
   JobCard,
@@ -74,8 +74,8 @@ export function WhatsAppReceiptDrawer({
     ]
   );
 
-  const qrMatrix = useMemo(
-    () => generateDeterministicQrMatrix(upiPayload.upiUri),
+  const qrSvg = useMemo(
+    () => generateUpiQrSvg(upiPayload.upiUri),
     [upiPayload.upiUri]
   );
 
@@ -184,27 +184,13 @@ export function WhatsAppReceiptDrawer({
           {/* Dynamic UPI QR Payment Card */}
           <div className="p-4 rounded-[3px] bg-pit-black border border-pit-line grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
             <div className="sm:col-span-5 flex flex-col items-center justify-center rounded-[2px] bg-ticket-ivory p-3">
-              <svg
-                viewBox="0 0 25 25"
-                className="w-36 h-36"
-                shapeRendering="crispEdges"
-                aria-label="Dynamic NPCI UPI QR Code"
-              >
-                {qrMatrix.map((row, rIdx) =>
-                  row.map((cell, cIdx) =>
-                    cell ? (
-                      <rect
-                        key={`${rIdx}-${cIdx}`}
-                        x={cIdx}
-                        y={rIdx}
-                        width={1}
-                        height={1}
-                        fill="#0B0C0E"
-                      />
-                    ) : null
-                  )
-                )}
-              </svg>
+              {/* Real QR from qrcode-generator: only numeric SVG attributes. */}
+              <div
+                role="img"
+                aria-label="UPI payment QR code"
+                className="w-36 h-36 [&>svg]:w-full [&>svg]:h-full"
+                dangerouslySetInnerHTML={{ __html: qrSvg }}
+              />
               <span className="mt-1.5 text-[10px] font-mono font-bold text-pit-black uppercase">
                 Scan With Any UPI App
               </span>

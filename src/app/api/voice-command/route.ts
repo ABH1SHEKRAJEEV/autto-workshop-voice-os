@@ -17,6 +17,7 @@ import {
 import { buildLockedUpiPaymentPayload } from "@/lib/upiGenerator";
 import {
   CROSS_SITE_REJECTION,
+  createRateLimiter,
   isTrustedBrowserRequest
 } from "@/lib/requestGuard";
 import {
@@ -32,22 +33,8 @@ import {
   WhatsAppDispatchRecord
 } from "@/types/autto";
 
-const rateLimitBuckets = new Map<string, number[]>();
 const MAX_REQ_PER_MINUTE = Number(process.env.RATE_LIMIT_MAX_REQ_PER_MIN || 30);
-
-function checkRateLimit(clientKey: string): boolean {
-  const now = Date.now();
-  const windowStart = now - 60_000;
-  const timestamps = (rateLimitBuckets.get(clientKey) || []).filter(
-    (t) => t > windowStart
-  );
-  if (timestamps.length >= MAX_REQ_PER_MINUTE) {
-    return false;
-  }
-  timestamps.push(now);
-  rateLimitBuckets.set(clientKey, timestamps);
-  return true;
-}
+const checkRateLimit = createRateLimiter(MAX_REQ_PER_MINUTE);
 
 const IncomingVoiceRequestSchema = z.object({
   utterance: z.string().min(2).max(600),
@@ -380,7 +367,7 @@ export async function POST(
         ].join("\n");
 
         latestDispatch = {
-          dispatchId: `WA-${vehicle.shortCode}-${Date.now().toString().slice(-4)}`,
+          dispatchId: `WA-${vehicle.shortCode}-${crypto.randomUUID().slice(0, 8)}`,
           jobId: jobCard.jobId,
           vehicleRegDisplay: vehicle.vehicleRegDisplay,
           makeModel: vehicle.makeModel,

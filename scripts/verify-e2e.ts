@@ -11,7 +11,7 @@ import {
 } from "../src/lib/db";
 import {
   buildLockedUpiPaymentPayload,
-  generateDeterministicQrMatrix
+  generateUpiQrSvg
 } from "../src/lib/upiGenerator";
 
 function runEndToEndAuditSuite(): void {
@@ -106,14 +106,18 @@ function runEndToEndAuditSuite(): void {
   });
   assert.ok(upi.upiUri.startsWith("upi://pay?pa=autocraftgarage%40okaxis"));
 
-  const qr = generateDeterministicQrMatrix(upi.upiUri);
-  assert.strictEqual(qr.length, 25);
-  assert.strictEqual(qr[0].length, 25);
-  assert.strictEqual(qr[0][0], true);
-  assert.strictEqual(qr[0][24], true);
-  assert.strictEqual(qr[24][0], true);
+  const qrSvg = generateUpiQrSvg(upi.upiUri);
+  assert.ok(qrSvg.startsWith("<svg"), "QR must be an SVG document");
+  assert.ok(qrSvg.endsWith("</svg>"));
+  // A real encoder reports a version with at least 21 modules per side and draws
+  // the modules as one path, which a fake grid of divs never has.
+  const side = Number((qrSvg.match(/viewBox="0 0 (\d+)/) || [])[1]);
+  assert.ok(side >= 21 && side % 1 === 0, `unexpected QR size ${side}`);
+  assert.ok(qrSvg.includes("<path"), "QR modules must be drawn");
+  assert.strictEqual(generateUpiQrSvg(upi.upiUri), qrSvg);
+  assert.notStrictEqual(generateUpiQrSvg(upi.upiUri + "x"), qrSvg);
   console.log(
-    "[PASS] 5. LOX-03 Server-Locked UPI Payload & 25x25 QR Finder Geometry"
+    "[PASS] 5. LOX-03 Server-Locked UPI Payload & Scannable QR Encoding"
   );
 
   // 6. Round 1 spec step 2 arithmetic: the canonical demo utterance bills the

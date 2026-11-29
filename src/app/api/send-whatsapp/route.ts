@@ -160,13 +160,38 @@ export async function POST(
       `*Pay via UPI:* ${upiPayload.upiUri}`
     ].join("\n");
 
-    let deliveryMode: "LIVE_API_SENT" | "SANDBOX_PREVIEW_READY" =
-      "SANDBOX_PREVIEW_READY";
+    const dispatchRecord: WhatsAppDispatchRecord = {
+      dispatchId: `WA-${vehicle.shortCode}-${crypto.randomUUID().slice(0, 8)}`,
+      jobId: activeJob.jobId,
+      vehicleRegDisplay: vehicle.vehicleRegDisplay,
+      makeModel: vehicle.makeModel,
+      customerName: vehicle.customerName,
+      customerWhatsappE164: vehicle.customerWhatsappE164,
+      diagnosticSummaryLines: [
+        ...activeJob.reportedSymptoms,
+        ...activeJob.diagnosticFindings
+      ],
+      replacedPartsLines,
+      nextVisitAdvisories: activeJob.advisoriesForNextVisit,
+      grandTotalInr: activeJob.grandTotalInr,
+      amountPaidInr: activeJob.amountPaidInr,
+      balanceUdhaarInr: activeJob.udhaarLoggedThisJobInr,
+      upiIntentUri: upiPayload.upiUri,
+      merchantVpaLocked: upiPayload.merchantVpa,
+      formattedWhatsAppMessage,
+      deliveryMode: "SANDBOX_PREVIEW_READY",
+      dispatchedAtIso: new Date().toISOString()
+    };
 
-    // Optional live Twilio WhatsApp Cloud API call if server credentials are configured (LOX-01)
+    state.dispatches.unshift(dispatchRecord);
+    const savedState = saveDatabaseState(state);
+
+    // Send after saving. Twilio can take four seconds, and holding an unsaved
+    // snapshot across that await lets a concurrent bill or undo overwrite it.
     const twilioSid = process.env.TWILIO_ACCOUNT_SID;
     const twilioToken = process.env.TWILIO_AUTH_TOKEN;
     const twilioFrom = process.env.TWILIO_WHATSAPP_FROM;
+    let deliveredLive = false;
 
     if (
       twilioSid &&
@@ -194,40 +219,21 @@ export async function POST(
             signal: AbortSignal.timeout(4000)
           }
         );
-
-        if (twilioRes.ok) {
-          deliveryMode = "LIVE_API_SENT";
-        }
+        deliveredLive = twilioRes.ok;
       } catch {
-        deliveryMode = "SANDBOX_PREVIEW_READY";
+        deliveredLive = false;
       }
     }
 
-    const dispatchRecord: WhatsAppDispatchRecord = {
-      dispatchId: `WA-${vehicle.shortCode}-${Date.now().toString().slice(-4)}`,
-      jobId: activeJob.jobId,
-      vehicleRegDisplay: vehicle.vehicleRegDisplay,
-      makeModel: vehicle.makeModel,
-      customerName: vehicle.customerName,
-      customerWhatsappE164: vehicle.customerWhatsappE164,
-      diagnosticSummaryLines: [
-        ...activeJob.reportedSymptoms,
-        ...activeJob.diagnosticFindings
-      ],
-      replacedPartsLines,
-      nextVisitAdvisories: activeJob.advisoriesForNextVisit,
-      grandTotalInr: activeJob.grandTotalInr,
-      amountPaidInr: activeJob.amountPaidInr,
-      balanceUdhaarInr: activeJob.udhaarLoggedThisJobInr,
-      upiIntentUri: upiPayload.upiUri,
-      merchantVpaLocked: upiPayload.merchantVpa,
-      formattedWhatsAppMessage,
-      deliveryMode,
-      dispatchedAtIso: new Date().toISOString()
-    };
-
-    state.dispatches.unshift(dispatchRecord);
-    const savedState = saveDatabaseState(state);
+    if (deliveredLive) {
+      dispatchRecord.deliveryMode = "LIVE_API_SENT";
+      const persisted = loadDatabaseState();
+      const stored = persisted.dispatches.find(
+        (entry) => entry.dispatchId === dispatchRecord.dispatchId
+      );
+      if (stored) stored.deliveryMode = "LIVE_API_SENT";
+      saveDatabaseState(persisted);
+    }
 
     return NextResponse.json({
       ok: true,
@@ -236,7 +242,7 @@ export async function POST(
         hindiReadback: settlement.hindiReadback,
         englishReadback: settlement.englishReadback
       },
-      state: savedState
+      state: deliveredLive ? loadDatabaseState() : savedState
     });
   } catch (err: unknown) {
     const message =

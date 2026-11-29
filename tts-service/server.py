@@ -133,6 +133,8 @@ def health() -> dict[str, object]:
         "ok": True,
         "ready": bool(_state["ready"]),
         "model": f"piper hi_IN ({_state['name']})",
+        # The reason lives here so a failed load is not a permanent silence.
+        "error": _state["error"],
     }
 
 

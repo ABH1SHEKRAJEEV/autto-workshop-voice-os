@@ -18,7 +18,7 @@ import {
 import { parseVoiceUtteranceDeterministically } from "../src/lib/intentParser";
 import {
   buildLockedUpiPaymentPayload,
-  generateDeterministicQrMatrix
+  generateUpiQrSvg
 } from "../src/lib/upiGenerator";
 
 function runArgonHighStressSuite(): void {
@@ -187,9 +187,9 @@ function runArgonHighStressSuite(): void {
   assert.ok(upi.upiUri.includes("pa=autocraftgarage%40okaxis"));
   assert.ok(upi.upiUri.includes("am=240.00"));
 
-  const qr1 = generateDeterministicQrMatrix(upi.upiUri);
-  const qr2 = generateDeterministicQrMatrix(upi.upiUri);
-  assert.deepStrictEqual(qr1, qr2);
+  const qr1 = generateUpiQrSvg(upi.upiUri);
+  const qr2 = generateUpiQrSvg(upi.upiUri);
+  assert.strictEqual(qr1, qr2);
 
   const benchStart = Date.now();
   for (let i = 0; i < 100; i++) {
