@@ -3,9 +3,6 @@
 
 (function () {
   const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const hasGsap = typeof window.gsap !== "undefined";
-  const hasScrollTrigger = typeof window.ScrollTrigger !== "undefined";
-  const hasLenis = typeof window.Lenis !== "undefined";
 
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -138,66 +135,56 @@
     });
   });
 
-  /* ---------- motion ---------- */
-  if (REDUCED || !hasGsap || !hasScrollTrigger) return;
+  /* ---------- motion: one hero sequence, quiet reveals below ----------
+     No animation library. The page is complete before this runs, and reduced
+     motion gets the finished page with no movement at all. */
+  if (REDUCED) return;
 
   const html = document.documentElement;
   html.classList.add("has-js");
 
-  gsap.registerPlugin(ScrollTrigger);
-
-  let lenis = null;
-  if (hasLenis) {
-    lenis = new Lenis({ duration: 0.9, smoothWheel: true, wheelMultiplier: 1, touchMultiplier: 1.4 });
-    lenis.on("scroll", ScrollTrigger.update);
-    gsap.ticker.add((time) => lenis.raf(time * 1000));
-    gsap.ticker.lagSmoothing(0);
-  }
-
-  // hero: one authored sequence, ~1.1s, ends fully visible
-  const heroWords = gsap.utils.toArray(".hero__title .word");
-  const heroRest = gsap.utils.toArray(".hero__lede, .voice, .strap, .hero__cta, .kicker, .log");
-  gsap
-    .timeline({ defaults: { ease: "expo.out" } })
-    .to(heroWords, { opacity: 1, y: 0, duration: 0.85, stagger: 0.075 }, 0.05)
-    .to(heroRest, { opacity: 1, y: 0, duration: 0.7, stagger: 0.06 }, 0.28)
-    .from(".window", { opacity: 0, y: 26, duration: 0.8 }, 0.5);
-
-  // quiet reveals for everything below the hero
-  document.querySelectorAll(".sec-title, .sec-note, .ledgerrow, .step, .proof__grid > div, .receipt-sec__shot, .receipt-sec__copy > *").forEach((el) => {
-    if (el.closest(".hero")) return;
-    gsap.fromTo(
-      el,
-      { opacity: 0, y: 14 },
-      {
-        opacity: 1,
-        y: 0,
-        duration: 0.6,
-        ease: "power2.out",
-        scrollTrigger: { trigger: el, start: "top 88%", once: true }
-      }
-    );
+  const heroWords = Array.from(document.querySelectorAll(".hero__title .word"));
+  heroWords.forEach((word, i) => {
+    word.style.transitionDelay = 80 + i * 70 + "ms";
   });
 
-  // rail: mark the section you are in
-  const railLinks = gsap.utils.toArray(".rail__tool");
-  railLinks.forEach((link) => {
-    const id = link.getAttribute("href");
-    if (!id || id === "#top" || !id.startsWith("#")) return;
-    const target = document.querySelector(id);
-    if (!target) return;
-    ScrollTrigger.create({
-      trigger: target,
-      start: "top 60%",
-      end: "bottom 40%",
-      onToggle: (self) => link.classList.toggle("is-here", self.isActive)
+  const heroRest = Array.from(
+    document.querySelectorAll(".hero .kicker, .hero__lede, .hero__cta, .strap, .hero .log")
+  );
+  heroRest.forEach((el, i) => {
+    el.classList.add("reveal");
+    el.style.transitionDelay = 240 + i * 60 + "ms";
+  });
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      heroWords.forEach((word) => word.classList.add("is-in"));
+      heroRest.forEach((el) => el.classList.add("is-in"));
     });
   });
 
-  ScrollTrigger.refresh();
+  const below = Array.from(
+    document.querySelectorAll(
+      ".sec-title, .sec-note, .ledgerrow, .step, .proof__grid > div, .proof__cmd, .receipt-sec__shot, .receipt-sec__copy > *, .window"
+    )
+  ).filter((el) => !el.closest(".hero"));
 
-  window.addEventListener("beforeunload", () => {
-    ScrollTrigger.getAll().forEach((t) => t.kill());
-    if (lenis) lenis.destroy();
-  });
+  below.forEach((el) => el.classList.add("reveal"));
+
+  if (!("IntersectionObserver" in window)) {
+    below.forEach((el) => el.classList.add("is-in"));
+    return;
+  }
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-in");
+        observer.unobserve(entry.target);
+      });
+    },
+    { rootMargin: "0px 0px -12% 0px" }
+  );
+  below.forEach((el) => observer.observe(el));
 })();
