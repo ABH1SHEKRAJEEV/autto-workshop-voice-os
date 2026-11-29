@@ -45,6 +45,7 @@ function readRuntimeCapabilities(): RuntimeCapabilities {
   return {
     hasGeminiKey,
     hasGroqKey,
+    hasCloudVoice: hasGroqKey,
     hasTwilioConfig,
     modeLabel: hasGeminiKey
       ? "Gemini NLU Live"

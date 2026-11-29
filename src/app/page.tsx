@@ -376,6 +376,7 @@ export default function AuttoWorkshopConsolePage() {
             latestReadback?.english ?? activeJobCard.lastSpokenReadbackEnglish
           }
           latestTelemetry={latestTelemetry}
+          cloudVoiceAvailable={runtimeCapabilities?.hasCloudVoice ?? false}
           onExecuteVoiceCommand={handleExecuteVoiceCommand}
           onReplayLastReadback={() =>
             speakWorkshopConfirmation({

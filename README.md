@@ -29,6 +29,7 @@ The container runs the Next.js standalone build as a non-root user (uid 1001) an
 No `.env` file, no API key, no manual step. The app boots and works end to end on the deterministic Hinglish engine:
 
 - Gemini NLU is optional. With no `GEMINI_API_KEY`, the header badge reports `Local Hinglish Engine (API Key Not Set)` and every command still parses locally.
+- Cloud readback is optional. With a `GROQ_API_KEY`, the `voice` menu offers `cloud: Groq Orpheus` for the spoken confirmation. With no key, or a rejected one, the readback falls back to the ranked browser voice and says nothing it did not do.
 - Twilio WhatsApp Cloud dispatch is optional. With no credentials, the customer receipt drawer and wa.me link handle delivery.
 - Every rupee figure is computed in `src/lib/billingEngine.ts`. Never by the LLM, and never in the browser.
 
@@ -57,7 +58,7 @@ Failure recovery is demoable too: `Test Noise` (under `tools`) rejects garage st
 ## 6. Verification
 
 ```bash
-npm run test:all   # 6 core + 6 E2E + 31 stress + 11 guardrail checks
+npm run test:all   # 6 core + 6 E2E + 31 stress + 11 guardrail + 7 cloud voice checks
 npm run build
 ```
 
@@ -71,6 +72,8 @@ Coverage includes RTO and phone fuzzing, spoken quantity extraction, cross-claus
 | `src/lib/billingEngine.ts` | GST inclusive splits, udhaar balances, voice undo (never touched by the LLM) |
 | `src/lib/upiGenerator.ts` | Server-locked NPCI UPI URI and deterministic 25x25 QR matrix |
 | `src/lib/db.ts` | JSON workshop database, seed floor, history recall briefing |
+| `src/lib/ttsEngine.ts` | Earcons, ranked browser voice, optional cloud readback under one echo guard |
+| `src/app/api/tts/route.ts` | Cloud readback proxy: key stays server-side, cached, backs off on a rejected key |
 | `src/lib/requestGuard.ts` | Rejects cross-site writes against the local APIs |
 | `src/app/api/voice-command/route.ts` | Voice action dispatch plus zero-write recovery paths |
 | `src/app/api/vehicles/route.ts` | Floor state plus `runtimeCapabilities` (booleans only, no secrets) |

@@ -244,6 +244,8 @@ export type NluEngine =
 export interface RuntimeCapabilities {
   hasGeminiKey: boolean;
   hasGroqKey: boolean;
+  /** The same Groq key can speak the readback through Orpheus. */
+  hasCloudVoice: boolean;
   hasTwilioConfig: boolean;
   modeLabel: string;
   merchantVpa: string;

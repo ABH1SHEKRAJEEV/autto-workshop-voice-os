@@ -177,6 +177,18 @@ export function getEarconForVoiceAction(
 // Microsoft David reading Hinglish at 1.06x, which is the "AI voice" people hear.
 const VOICE_PREF_KEY = "autto-speech-voice";
 
+/**
+ * Cloud readback is a preference, not a dependency. It lives in the same stored
+ * value as the browser voice picker, so choosing it does not add a control.
+ * Nothing here runs unless the server reports a usable key.
+ */
+export const CLOUD_VOICE_ID = "__cloud_voice__";
+export const CLOUD_VOICE_LABEL = "cloud: Groq Orpheus";
+
+const CLOUD_VOICE_TIMEOUT_MS = 4500;
+const CLOUD_VOICE_BACKOFF_MS = 60_000;
+const MAX_CACHED_CLIPS = 12;
+
 function scoreVoice(
   voice: SpeechSynthesisVoice,
   targetLang: "en-IN" | "hi-IN" | "any"
@@ -282,6 +294,165 @@ export function getActiveSpeechVoiceName(): string {
   return chosen ? chosen.name : "none available";
 }
 
+export function isCloudVoiceSelected(): boolean {
+  return getSelectedSpeechVoiceName() === CLOUD_VOICE_ID;
+}
+
+let cloudVoiceDisabledUntil = 0;
+let cloudVoiceMissingOnServer = false;
+let activeClipAudio: HTMLAudioElement | null = null;
+const clipUrlCache = new Map<string, string>();
+const clipUrlOrder: string[] = [];
+
+function releaseEchoGuardWithTail(): void {
+  clearGuardTimers();
+  tailTimer = setTimeout(() => {
+    setEchoGuardState(false);
+  }, ECHO_GUARD_TAIL_MS);
+}
+
+function stopActiveClip(): void {
+  if (!activeClipAudio) return;
+  const audio = activeClipAudio;
+  activeClipAudio = null;
+  audio.onended = null;
+  audio.onerror = null;
+  try {
+    audio.pause();
+    audio.currentTime = 0;
+  } catch {
+    /* already detached */
+  }
+}
+
+function rememberClip(text: string, url: string): void {
+  if (clipUrlCache.size >= MAX_CACHED_CLIPS) {
+    const oldest = clipUrlOrder.shift();
+    if (oldest) {
+      const stale = clipUrlCache.get(oldest);
+      clipUrlCache.delete(oldest);
+      if (stale) URL.revokeObjectURL(stale);
+    }
+  }
+  clipUrlCache.set(text, url);
+  clipUrlOrder.push(text);
+}
+
+function speakWithBrowserVoice(spokenText: string, preferHindi: boolean): void {
+  try {
+    const utterance = new SpeechSynthesisUtterance(spokenText);
+    utterance.rate = 0.94;
+    utterance.pitch = 1.0;
+
+    const voices = getCachedBrowserVoices();
+    const chosenVoice = selectPreferredIndianVoice(voices, preferHindi, spokenText);
+    if (chosenVoice) {
+      utterance.voice = chosenVoice;
+      // Match the voice, otherwise the engine re-synthesises the wrong way.
+      utterance.lang = chosenVoice.lang;
+    } else {
+      utterance.lang = preferHindi ? "en-IN" : "en-US";
+    }
+
+    utterance.onend = () => {
+      releaseEchoGuardWithTail();
+    };
+
+    utterance.onerror = () => {
+      releaseEchoGuardWithTail();
+    };
+
+    window.speechSynthesis.speak(utterance);
+  } catch {
+    releaseEchoGuardWithTail();
+  }
+}
+
+/**
+ * Speak the same line through Groq Orpheus, and hand back to the browser voice
+ * the moment anything is off: no key, a rejected key, a slow network, or an
+ * Audio element the autoplay policy refuses. The echo guard stays locked across
+ * the failover, so the mic never hears either attempt.
+ */
+function speakWithCloudVoice(spokenText: string, preferHindi: boolean): void {
+  const fallback = () => speakWithBrowserVoice(spokenText, preferHindi);
+
+  if (cloudVoiceMissingOnServer || Date.now() < cloudVoiceDisabledUntil) {
+    fallback();
+    return;
+  }
+
+  const playClipUrl = (url: string) => {
+    let settled = false;
+    const audio = new Audio(url);
+    activeClipAudio = audio;
+
+    audio.onended = () => {
+      if (settled) return;
+      settled = true;
+      if (activeClipAudio === audio) activeClipAudio = null;
+      releaseEchoGuardWithTail();
+    };
+
+    audio.onerror = () => {
+      if (settled) return;
+      settled = true;
+      if (activeClipAudio === audio) activeClipAudio = null;
+      clipUrlCache.delete(spokenText);
+      fallback();
+    };
+
+    audio.play().catch(() => {
+      if (settled) return;
+      settled = true;
+      if (activeClipAudio === audio) activeClipAudio = null;
+      fallback();
+    });
+  };
+
+  const cachedUrl = clipUrlCache.get(spokenText);
+  if (cachedUrl) {
+    playClipUrl(cachedUrl);
+    return;
+  }
+
+  fetch("/api/tts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: spokenText }),
+    signal: AbortSignal.timeout(CLOUD_VOICE_TIMEOUT_MS)
+  })
+    .then(async (response) => {
+      if (!response.ok) {
+        let reason = "";
+        try {
+          const payload = (await response.json()) as { reason?: string };
+          reason = payload.reason || "";
+        } catch {
+          reason = "";
+        }
+        // A machine with no key should not pay a request on every sentence.
+        if (reason === "CLOUD_VOICE_NOT_CONFIGURED") cloudVoiceMissingOnServer = true;
+        else cloudVoiceDisabledUntil = Date.now() + CLOUD_VOICE_BACKOFF_MS;
+        fallback();
+        return;
+      }
+
+      const blob = await response.blob();
+      if (blob.size === 0) {
+        fallback();
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      rememberClip(spokenText, url);
+      playClipUrl(url);
+    })
+    .catch(() => {
+      cloudVoiceDisabledUntil = Date.now() + CLOUD_VOICE_BACKOFF_MS;
+      fallback();
+    });
+}
+
 export function speakWorkshopConfirmation(params: {
   hindiText: string;
   englishText?: string;
@@ -312,54 +483,29 @@ export function speakWorkshopConfirmation(params: {
 
   clearGuardTimers();
   window.speechSynthesis.cancel();
+  stopActiveClip();
   setEchoGuardState(true);
-
-  const releaseLockWithTail = () => {
-    clearGuardTimers();
-    tailTimer = setTimeout(() => {
-      setEchoGuardState(false);
-    }, ECHO_GUARD_TAIL_MS);
-  };
 
   watchdogTimer = setTimeout(() => {
     setEchoGuardState(false);
   }, MAX_TTS_LOCK_WATCHDOG_MS);
 
-  try {
-    const preferHindi = params.languageMode !== "ENGLISH";
-    const spokenText = compactForSpeech(textToSpeak, !preferHindi);
-    const utterance = new SpeechSynthesisUtterance(spokenText);
-    utterance.rate = 0.94;
-    utterance.pitch = 1.0;
+  const preferHindi = params.languageMode !== "ENGLISH";
+  const spokenText = compactForSpeech(textToSpeak, !preferHindi);
 
-    const voices = getCachedBrowserVoices();
-    const chosenVoice = selectPreferredIndianVoice(voices, preferHindi, spokenText);
-    if (chosenVoice) {
-      utterance.voice = chosenVoice;
-      // Match the voice, otherwise the engine re-synthesises the wrong way.
-      utterance.lang = chosenVoice.lang;
-    } else {
-      utterance.lang = preferHindi ? "en-IN" : "en-US";
-    }
-
-    utterance.onend = () => {
-      releaseLockWithTail();
-    };
-
-    utterance.onerror = () => {
-      releaseLockWithTail();
-    };
-
-    window.speechSynthesis.speak(utterance);
-  } catch {
-    releaseLockWithTail();
+  if (isCloudVoiceSelected()) {
+    speakWithCloudVoice(spokenText, preferHindi);
+    return;
   }
+
+  speakWithBrowserVoice(spokenText, preferHindi);
 }
 
 export function stopWorkshopSpeech(): void {
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
+  stopActiveClip();
   clearGuardTimers();
   setEchoGuardState(false);
 }

@@ -2,6 +2,8 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import {
+  CLOUD_VOICE_ID,
+  CLOUD_VOICE_LABEL,
   getActiveSpeechVoiceName,
   getSelectedSpeechVoiceName,
   getSpeechVoiceOptions,
@@ -29,6 +31,8 @@ export interface VoiceCommandConsoleProps {
   lastHindiReadback: string;
   lastEnglishReadback: string;
   latestTelemetry: VoiceTelemetryEnvelope | null;
+  /** Server reports a usable Groq key, so cloud readback is on offer. */
+  cloudVoiceAvailable?: boolean;
   onExecuteVoiceCommand: (
     utterance: string,
     source: InputSourceType,
@@ -155,6 +159,7 @@ export function VoiceCommandConsole({
   lastHindiReadback,
   lastEnglishReadback,
   latestTelemetry,
+  cloudVoiceAvailable = false,
   onExecuteVoiceCommand,
   onReplayLastReadback,
   onOpenPromptInspector
@@ -676,7 +681,7 @@ export function VoiceCommandConsole({
           </button>
           )}
 
-          {showTools && voiceOptions.length > 0 && (
+          {showTools && (voiceOptions.length > 0 || cloudVoiceAvailable) && (
             <label className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[2px] text-[10px] font-mono text-ticket-grey bg-pit-black border border-pit-line">
               voice
               <select
@@ -686,9 +691,12 @@ export function VoiceCommandConsole({
                   setSelectedVoice(e.target.value);
                 }}
                 className="bg-pit-slate text-ticket-ivory text-[11px] font-mono border border-pit-line rounded-[2px] px-1 py-0.5 max-w-[190px]"
-                title="Pick the least synthetic voice this machine has. Auto ranks natural and Indian voices first."
+                title="Pick the least synthetic voice this machine has. Auto ranks natural and Indian voices first. Cloud readback needs an API key and falls back to the browser voice."
               >
                 <option value="">auto: {autoVoice}</option>
+                {cloudVoiceAvailable && (
+                  <option value={CLOUD_VOICE_ID}>{CLOUD_VOICE_LABEL}</option>
+                )}
                 {voiceOptions.map((v) => (
                   <option key={v.name} value={v.name}>
                     {v.name} ({v.lang})
