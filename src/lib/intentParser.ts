@@ -568,6 +568,49 @@ function coerceNluShape(value: unknown): unknown {
  * passes end here, because an invented rupee figure is the one failure this
  * product cannot absorb.
  */
+/** Hinglish number words, enough to recognise a price a mechanic actually said. */
+const NUMBER_WORDS: Record<string, number> = {
+  shunya: 0, ek: 1, do: 2, teen: 3, char: 4, chaar: 4, panch: 5, paanch: 5,
+  chhe: 6, che: 6, saat: 7, aath: 8, nau: 9, das: 10, gyarah: 11, barah: 12,
+  terah: 13, chaudah: 14, pandrah: 15, solah: 16, satrah: 17, atharah: 18,
+  unnis: 19, bees: 20, ikees: 21, bais: 22, teis: 23, chaubees: 24, pachees: 25,
+  chhabbis: 26, sattais: 27, atthais: 28, untees: 29, tees: 30, ikattis: 31,
+  battis: 32, taintis: 33, chauntis: 34, paintis: 35, chhattis: 36, saintis: 37,
+  adtis: 38, unchalis: 39, chalees: 40, chalis: 40, iktalis: 41, bayalis: 42,
+  taintalis: 43, chavalis: 44, paintalis: 45, chhiyalis: 46, saintalis: 47,
+  adtalis: 48, unchas: 49, pachaas: 50, pachas: 50, ikyavan: 51, bavan: 52,
+  tirpan: 53, chauvan: 54, pachpan: 55, chhappan: 56, sattavan: 57,
+  atthavan: 58, unsath: 59, saath: 60, sath: 60, iksath: 61, bahattar: 72,
+  tihattar: 73, chauhattar: 74, pachattar: 75, chhihattar: 76, sattattar: 77,
+  atthattar: 78, unasi: 79, assi: 80, asi: 80, ikyasi: 81, bayasi: 82,
+  tirasi: 83, chaurasi: 84, panchasi: 85, chhiyasi: 86, sattasi: 87,
+  atthasi: 88, navasi: 89, nabbe: 90, nabbay: 90, ikyanve: 91, banve: 92,
+  tiranve: 93, chauranve: 94, panchanve: 95, chhiyanve: 96, sattanve: 97,
+  atthanve: 98, ninyanve: 99, dedh: 1.5, dhai: 2.5, sava: 1.25
+};
+const NUMBER_SCALES: Record<string, number> = { sau: 100, hazaar: 1000, hajar: 1000 };
+
+/**
+ * Every amount the utterance could have said, including compound Hindi words.
+ * "do sau pachaas" gives 250 and "aath sau chalees" gives 840. This only widens
+ * what the guard accepts, so a price nobody said is still thrown away.
+ */
+function spokenAmountsInWords(rawUtterance: string): number[] {
+  const tokens = rawUtterance.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const amounts: number[] = [];
+  let total = 0;
+  for (let index = 0; index < tokens.length; index += 1) {
+    const base = NUMBER_WORDS[tokens[index]];
+    if (base === undefined) continue;
+    const scale = NUMBER_SCALES[tokens[index + 1]];
+    const term = scale ? base * scale : base;
+    if (scale) index += 1;
+    total += term;
+    if (total > 0) amounts.push(Math.round(total));
+  }
+  return amounts;
+}
+
 function guardUnspokenPrices(
   parsed: ParsedVoiceCommand,
   rawUtterance: string
@@ -575,12 +618,8 @@ function guardUnspokenPrices(
   const spokenNumbers = new Set(
     (rawUtterance.match(/\d+/g) || []).map((digits) => Number(digits))
   );
-  const hindiNumbers: Record<string, number> = {
-    ek: 1, do: 2, teen: 3, char: 4, panch: 5, chhe: 6, saat: 7, aath: 8, nau: 9, das: 10
-  };
-  for (const word of rawUtterance.toLowerCase().split(/[^a-z0-9]+/)) {
-    const value = hindiNumbers[word];
-    if (value) spokenNumbers.add(value);
+  for (const amount of spokenAmountsInWords(rawUtterance)) {
+    spokenNumbers.add(amount);
   }
 
   return {
