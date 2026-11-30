@@ -1,0 +1,49 @@
+# Render blueprint for the hosted demo.
+#
+# Why a disk: the workshop ledger is a JSON file. Without it the five-step money
+# chain (350 khata, 1240 repair, 1210 undo, 600 paid and 610 udhaar) resets on
+# every restart, and a judge who comes back sees different rupees.
+#
+# Why one service: the Hindi sidecar has no host port and no public URL. It runs
+# inside the same container on 127.0.0.1:8001, so there is nothing extra to pay
+# for and nothing extra to secure.
+services:
+  - type: web
+    name: autto
+    runtime: docker
+    dockerfilePath: ./Dockerfile.render
+    plan: starter
+    region: singapore
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: AUTTO_DATA_DIR
+        value: /data
+      - key: TTS_SERVICE_URL
+        value: http://127.0.0.1:8001
+      - key: PIPER_VOICE
+        value: priyamvada
+      # All keys stay optional. With none of them the app boots, speaks with
+      # Piper, and parses every scripted line deterministically.
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_API_KEY_FALLBACK
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: ELEVENLABS_VOICE_ID
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_WHATSAPP_FROM
+        sync: false
+      - key: MERCHANT_UPI_VPA
+        value: autocraftgarage@okaxis
+      - key: MERCHANT_DISPLAY_NAME
+        value: AutoCraft Garage & Service
+    disk:
+      name: autto-data
+      mountPath: /data
+      sizeGB: 1

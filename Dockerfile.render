@@ -1,0 +1,72 @@
+# One image for a hosted demo: the Next app and the Hindi sidecar together, so a
+# judge opens one URL and gets the real product. Local compose still uses the
+# two-service split; this file exists because hosted platforms give you one port.
+FROM node:20-bookworm-slim AS deps
+WORKDIR /app
+COPY package.json package-lock.json* ./
+RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+FROM node:20-bookworm-slim AS builder
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN mkdir -p /app/public && npm run build
+
+FROM node:20-bookworm-slim AS runner
+
+# The sidecar's runtime, in the same image. espeak-ng data turns Devanagari into
+# phonemes; without it the Hindi voice loads and then says nothing.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends \
+    python3 python3-pip python3-venv libespeak-ng1 espeak-ng-data curl \
+  && rm -rf /var/lib/apt/lists/*
+
+ENV NODE_ENV=production \
+    HOSTNAME=0.0.0.0 \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PIPER_VOICE=priyamvada \
+    PIPER_VOICES_DIR=/app/voices \
+    TTS_SERVICE_URL=http://127.0.0.1:8001 \
+    AUTTO_DATA_DIR=/data
+
+WORKDIR /app
+
+# Python deps in their own layer so a code change never re-downloads piper.
+COPY tts-service/requirements.txt ./tts-service/requirements.txt
+RUN pip3 install --no-cache-dir --break-system-packages -r tts-service/requirements.txt
+
+# Voices pinned to the commit that added the Hindi pair. ~63 MB each, no HF token.
+ARG PIPER_REVISION=1af0d6b01d3dbe698a426f0c3424650ef77fc131
+RUN python3 - <<'PY'
+from huggingface_hub import hf_hub_download
+
+REVISION = "1af0d6b01d3dbe698a426f0c3424650ef77fc131"
+for voice in ("pratham", "priyamvada"):
+    for ext in ("onnx", "onnx.json"):
+        name = f"hi_IN-{voice}-medium.{ext}"
+        hf_hub_download(
+            repo_id="rhasspy/piper-voices",
+            filename=f"hi/hi_IN/{voice}/medium/{name}",
+            revision=REVISION,
+            local_dir="/app/voices",
+        )
+PY
+
+COPY tts-service/server.py tts-service/hinglish_normalizer.py tts-service/test_normalizer.py ./tts-service/
+# The same gate the compose build runs: no Latin may reach the Hindi voice.
+RUN python3 tts-service/test_normalizer.py
+
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
+COPY deploy/start.sh ./deploy/start.sh
+
+RUN addgroup --system --gid 1001 nodejs \
+  && adduser --system --uid 1001 --ingroup nodejs nextjs \
+  && chmod +x ./deploy/start.sh \
+  && mkdir -p /data /tmp/piper-home \
+  && chown -R nextjs:nodejs /data /tmp/piper-home /app/voices /app/.next
+
+# Root only long enough to claim the mounted disk, then everything runs unprivileged.
+ENTRYPOINT ["/app/deploy/start.sh"]
