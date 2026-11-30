@@ -1,0 +1,197 @@
+ Image autto-workshop-voice-os-autto Building 
+ Image autto-workshop-voice-os-tts Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.16kB done
+#1 DONE 0.0s
+
+#2 [tts internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.96kB 0.0s done
+#2 DONE 0.0s
+
+#3 [autto internal] load build definition from Dockerfile
+#3 transferring dockerfile: 934B 0.0s done
+#3 DONE 0.0s
+
+#4 [auth] library/node:pull token for registry-1.docker.io
+#4 DONE 0.0s
+
+#5 [tts internal] load metadata for docker.io/library/python:3.11-slim
+#5 DONE 0.1s
+
+#6 [tts internal] load .dockerignore
+#6 transferring context: 2B done
+#6 DONE 0.0s
+
+#7 [tts internal] load build context
+#7 DONE 0.0s
+
+#8 [tts  1/11] FROM docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+#8 resolve docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 0.0s done
+#8 DONE 0.0s
+
+#7 [tts internal] load build context
+#7 transferring context: 148B done
+#7 DONE 0.0s
+
+#9 [tts  7/11] COPY hinglish_normalizer.py ./hinglish_normalizer.py
+#9 CACHED
+
+#10 [tts  8/11] COPY test_normalizer.py ./test_normalizer.py
+#10 CACHED
+
+#11 [tts  2/11] WORKDIR /app
+#11 CACHED
+
+#12 [tts  3/11] RUN apt-get update     && apt-get install -y --no-install-recommends libespeak-ng1 espeak-ng-data     && rm -rf /var/lib/apt/lists/*
+#12 CACHED
+
+#13 [tts  6/11] RUN python - <<'PY'
+#13 CACHED
+
+#14 [tts  9/11] COPY server.py ./server.py
+#14 CACHED
+
+#15 [tts 10/11] RUN python3 test_normalizer.py
+#15 CACHED
+
+#16 [tts  4/11] COPY requirements.txt ./requirements.txt
+#16 CACHED
+
+#17 [tts  5/11] RUN pip install --no-cache-dir -r requirements.txt
+#17 CACHED
+
+#18 [tts 11/11] RUN useradd --create-home --uid 10002 piper     && chown -R piper:piper /app
+#18 CACHED
+
+#19 [tts] exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:9a9fe745015c59c8aac4a92a9d0c5796c266d1e036940ec4f3c3b399eae153a6 done
+#19 exporting config sha256:11577df3f8889a398c7b46b4dfbb246a50d8e0d6c63d0b982c7403188e85eb00 done
+#19 exporting attestation manifest sha256:f83aba0ed05d7fca3ce47da521c38b1ba86b0210a2b7f0d2509658d493fdcc92 0.0s done
+#19 exporting manifest list sha256:80707c5863c6803998a7199b1c3faea38e27c9649a6e490d72cd0bee93c69874 0.0s done
+#19 naming to docker.io/library/autto-workshop-voice-os-tts:latest
+#19 naming to docker.io/library/autto-workshop-voice-os-tts:latest done
+#19 unpacking to docker.io/library/autto-workshop-voice-os-tts:latest done
+#19 DONE 0.1s
+
+#20 [autto internal] load metadata for docker.io/library/node:20-alpine
+#20 ...
+
+#21 [tts] resolving provenance for metadata file
+#21 DONE 0.0s
+
+#20 [autto internal] load metadata for docker.io/library/node:20-alpine
+#20 DONE 2.2s
+
+#22 [autto internal] load .dockerignore
+#22 transferring context: 120B done
+#22 DONE 0.0s
+
+#23 [autto deps 1/4] FROM docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+#23 resolve docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 0.0s done
+#23 DONE 0.0s
+
+#24 [autto internal] load build context
+#24 transferring context: 49.52kB 0.0s done
+#24 DONE 0.0s
+
+#25 [autto deps 4/4] RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+#25 CACHED
+
+#26 [autto deps 2/4] WORKDIR /app
+#26 CACHED
+
+#27 [autto deps 3/4] COPY package.json package-lock.json* ./
+#27 CACHED
+
+#28 [autto builder 3/5] COPY --from=deps /app/node_modules ./node_modules
+#28 CACHED
+
+#29 [autto builder 4/5] COPY . .
+#29 DONE 0.3s
+
+#30 [autto builder 5/5] RUN mkdir -p /app/public && npm run build
+#30 1.272 
+#30 1.272 > autto-workshop-voice-os@1.0.0 build
+#30 1.272 > next build
+#30 1.272 
+#30 2.357   ▲ Next.js 14.2.35
+#30 2.357 
+#30 2.371    Creating an optimized production build ...
+#30 18.50  ✓ Compiled successfully
+#30 18.50    Linting and checking validity of types ...
+#30 23.51    Collecting page data ...
+#30 25.24    Generating static pages (0/9) ...
+#30 25.83    Generating static pages (2/9) 
+#30 25.84    Generating static pages (4/9) 
+#30 25.84    Generating static pages (6/9) 
+#30 25.93  ✓ Generating static pages (9/9)
+#30 26.38    Finalizing page optimization ...
+#30 26.38    Collecting build traces ...
+#30 41.13 
+#30 41.13 Route (app)                              Size     First Load JS
+#30 41.13 ┌ ○ /                                    57.8 kB         145 kB
+#30 41.13 ├ ○ /_not-found                          873 B          88.2 kB
+#30 41.13 ├ ƒ /api/health                          0 B                0 B
+#30 41.13 ├ ƒ /api/send-whatsapp                   0 B                0 B
+#30 41.13 ├ ƒ /api/tts                             0 B                0 B
+#30 41.13 ├ ƒ /api/vehicles                        0 B                0 B
+#30 41.13 ├ ƒ /api/voice-command                   0 B                0 B
+#30 41.13 └ ○ /icon.svg                            0 B                0 B
+#30 41.13 + First Load JS shared by all            87.3 kB
+#30 41.13   ├ chunks/117-74c7abb41b606da6.js       31.7 kB
+#30 41.13   ├ chunks/fd9d1056-314442b610634306.js  53.6 kB
+#30 41.13   └ other shared chunks (total)          1.95 kB
+#30 41.13 
+#30 41.13 
+#30 41.13 ○  (Static)   prerendered as static content
+#30 41.13 ƒ  (Dynamic)  server-rendered on demand
+#30 41.13 
+#30 41.17 npm notice
+#30 41.17 npm notice New major version of npm available! 10.8.2 -> 12.2.3
+#30 41.17 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#30 41.17 npm notice To update run: npm install -g npm@12.2.3
+#30 41.17 npm notice
+#30 DONE 41.2s
+
+#31 [autto runner 3/6] RUN addgroup --system --gid 1001 nodejs   && adduser --system --uid 1001 nextjs   && mkdir -p /tmp/.autto-data   && chown -R nextjs:nodejs /tmp/.autto-data
+#31 CACHED
+
+#32 [autto runner 4/6] COPY --from=builder /app/public ./public
+#32 CACHED
+
+#33 [autto runner 5/6] COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+#33 DONE 0.4s
+
+#34 [autto runner 6/6] COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+#34 DONE 0.1s
+
+#35 [autto] exporting to image
+#35 exporting layers
+#35 exporting layers 0.7s done
+#35 exporting manifest sha256:90d4b255dff1a3470e44ee8c1371f3b89f0cc05dd507b8b0168b2439d4d4bd6a 0.0s done
+#35 exporting config sha256:4290142da99d92d2bd67375ae95ebe9c56c29505ca2ea5514994891afce393f7 0.0s done
+#35 exporting attestation manifest sha256:109190907828bdc3203c1d4e7e126686dc5f2d4ffbc0e38b1e3c69ca380bde6c 0.0s done
+#35 exporting manifest list sha256:1a8dc14c2d883e841cf128efeb2266bf9e56b6086c20e5005fba1156f212b13a 0.0s done
+#35 naming to docker.io/library/autto-workshop-voice-os-autto:latest
+#35 naming to docker.io/library/autto-workshop-voice-os-autto:latest done
+#35 unpacking to docker.io/library/autto-workshop-voice-os-autto:latest
+#35 unpacking to docker.io/library/autto-workshop-voice-os-autto:latest 0.6s done
+#35 DONE 1.5s
+
+#36 [autto] resolving provenance for metadata file
+#36 DONE 0.0s
+ Image autto-workshop-voice-os-tts Built 
+ Image autto-workshop-voice-os-autto Built 
+ Network autto-workshop-voice-os_default Creating 
+ Network autto-workshop-voice-os_default Creating 
+ Network autto-workshop-voice-os_default Created 
+ Network autto-workshop-voice-os_default Created 
+ Container autto-workshop-voice-os-tts-1 Creating 
+ Container autto-workshop-voice-os-autto-1 Creating 
+ Container autto-workshop-voice-os-tts-1 Created 
+ Container autto-workshop-voice-os-autto-1 Created 
+ Container autto-workshop-voice-os-tts-1 Starting 
+ Container autto-workshop-voice-os-autto-1 Starting 
+ Container autto-workshop-voice-os-tts-1 Started 
+ Container autto-workshop-voice-os-autto-1 Started 

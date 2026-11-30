@@ -20,9 +20,11 @@ WhatsApp receipt with a real UPI QR. Next.js app plus an optional Piper Hindi si
 
 ## Hard rules
 
-- Never push, never make this repo public. Commits stay local unless the user asks.
-- Only the `autto` service may publish a host port (`3000:3000`). The `tts` sidecar uses
-  `expose: ["8001"]` and never a host port.
+- The judged repo is public and pushed: reviewers open it and run one command. Never
+  commit a key, a `.env`, or workshop data. The port is published as `3000:3000` for
+  that same review, which is the one reason the loopback rule no longer applies.
+- Only the `autto` service publishes a host port (`3000:3000`). The `tts` sidecar uses
+  `expose: ["8001"]` and never a host port, so nothing but the app is reachable.
 - No keys, no `.env` values, and no `HF_TOKEN` may become required. Zero-key boot is a
   product feature, not a fallback.
 - Zero em dashes anywhere. No `lucide-react` and no icon libraries; icons live in

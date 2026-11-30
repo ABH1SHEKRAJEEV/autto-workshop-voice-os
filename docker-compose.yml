@@ -1,10 +1,11 @@
 services:
   autto:
     build: .
-    # Loopback only. The API is unauthenticated by design for one laptop, so it
-    # must not be reachable from the venue network.
+    # Published on 3000 so a reviewer can open the app from outside this machine.
+    # This API has no auth: it is safe only because it is a one-counter demo, and
+    # it must not be pointed at real shop data while it is exposed like this.
     ports:
-      - "127.0.0.1:3000:3000"
+      - "3000:3000"
     environment:
       - NODE_ENV=production
       - PORT=3000
@@ -21,7 +22,7 @@ services:
       # key falls through to the local Pi voice instead of failing the readback.
       - ELEVENLABS_API_KEY=${ELEVENLABS_API_KEY:-}
       - ELEVENLABS_VOICE_ID=${ELEVENLABS_VOICE_ID:-}
-      # Only resolvable when the neural-tts profile is running. A failed lookup
+      # Only resolvable once this sidecar is up. A failed lookup
       # is how /api/tts learns that the sidecar is absent, so this is safe to set
       # unconditionally.
       - TTS_SERVICE_URL=http://tts:8001
@@ -39,14 +40,12 @@ services:
       start_period: 20s
     restart: unless-stopped
 
-  # Optional offline Hindi voice (Piper, ~63 MB per voice, no PyTorch). Not
-  # started by default:
-  #   docker compose --profile neural-tts up --build
+  # Offline Hindi voice (Piper, ~63 MB per voice, no PyTorch). Started by default
+  # so one command gives the app its own voice, not the browser's.
   # No host port: only Next.js on 3000 is reachable from outside.
   tts:
     build:
       context: ./tts-service
-    profiles: ["neural-tts"]
     expose:
       - "8001"
     environment:

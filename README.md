@@ -31,10 +31,10 @@ npm run demo            # starts the stack and verifies the Hindi voice
 npm run demo -- --build # rebuild images first
 ```
 
-`npm run demo` starts Docker Desktop if it is not running, brings up the `neural-tts` profile, waits for the sidecar, and fails loudly with the actual voice name if the wrong one answers. Underneath it is the same one command:
+`npm run demo` starts Docker Desktop if it is not running, brings up the app and its Hindi voice, waits for the sidecar, and fails loudly with the actual voice name if the wrong one answers. Underneath it is the same one command:
 
 ```bash
-docker compose --profile neural-tts up --build
+docker compose up --build
 ```
 
 Adds one internal-only service, `tts` (no host port), running a native Hindi Piper voice (VITS on onnxruntime, CPU, no PyTorch). It exists because the three voices a plain Windows machine ships are all `en-US`, which reads the shop's Hinglish like a screen reader. The profile is opt-in so the default `docker compose up --build` stays a sub-minute build with no ML downloads.
@@ -51,7 +51,7 @@ Adds one internal-only service, `tts` (no host port), running a native Hindi Pip
 No `.env` file, no API key, no manual step. The app boots and works end to end on the deterministic Hinglish engine:
 
 - Groq NLU is the optional context pass. With no `GROQ_API_KEY`, the header badge reports `Local Hinglish Engine (API Key Not Set)` and every scripted command still parses locally.
-- Readback voices are optional. The `voice` menu offers `Neural: Piper Hindi (Local)` when the `neural-tts` profile is running, `Cloud: Groq Orpheus` when a `GROQ_API_KEY` exists, and otherwise nothing but the ranked browser voice. The labels come from a `/health` probe, never from an environment variable, so no badge claims a voice that is not there. One failed request latches the server voice off for the session instead of retrying on every command.
+- Readback voices are optional. The `voice` menu offers `Neural: Piper Hindi (Local)` when the local voice container is up, `Cloud: Groq Orpheus` when a `GROQ_API_KEY` exists, and otherwise nothing but the ranked browser voice. The labels come from a `/health` probe, never from an environment variable, so no badge claims a voice that is not there. One failed request latches the server voice off for the session instead of retrying on every command.
 - Twilio WhatsApp Cloud dispatch is optional. With no credentials, the customer receipt drawer and wa.me link handle delivery.
 - Every rupee figure is computed in `src/lib/billingEngine.ts`. Never by the LLM, and never in the browser.
 

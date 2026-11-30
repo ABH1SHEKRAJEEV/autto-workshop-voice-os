@@ -82,7 +82,7 @@ async function probe() {
 async function main() {
   await ensureDocker();
 
-  const composeLine = `docker compose --profile neural-tts up -d${wantsBuild ? " --build" : ""}`;
+  const composeLine = `docker compose up -d${wantsBuild ? " --build" : ""}`;
   log(composeLine);
   const compose = run(composeLine);
   if (compose.status !== 0) {
@@ -109,7 +109,7 @@ async function main() {
   ) {
     log(`the app is up but no voice is available. Backend: ${status ? status.activeBackend : "unknown"}`);
     if (status?.localVoiceError) log(`voice error: ${status.localVoiceError}`);
-    log("Check: docker compose --profile neural-tts logs tts");
+    log("Check: docker compose logs tts");
     process.exit(1);
   }
 
@@ -119,7 +119,7 @@ async function main() {
     log(`ready: ${APP_URL}`);
     log("voice: ElevenLabs cloud voice (local Pi voice stays on standby)");
     log("the pill names whichever voice actually speaks, never the one configured");
-    log("stop with: docker compose --profile neural-tts down");
+    log("stop with: docker compose down");
     return;
   }
 
@@ -139,7 +139,7 @@ async function main() {
   log(`ready: ${APP_URL}`);
   log(`voice: ${status.localVoice}`);
   log("open tools, then voice, to confirm the menu says Neural: Piper Hindi (Local)");
-  log("stop with: docker compose --profile neural-tts down");
+  log("stop with: docker compose down");
 }
 
 main().catch((error) => {

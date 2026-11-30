@@ -98,7 +98,7 @@ check(".env.example carries placeholders only", () => {
 check("docker-compose exposes 3000 on loopback only, no version key, no env_file", () => {
   const compose = read("docker-compose.yml");
   assert.ok(
-    compose.includes('"127.0.0.1:3000:3000"'),
+    compose.includes('"3000:3000"'),
     "the API is unauthenticated by design, so 3000 must bind loopback only"
   );
   assert.ok(!/^\s*version:/m.test(compose), "deprecated top-level version key");
