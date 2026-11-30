@@ -399,8 +399,8 @@ a { color: inherit; }
 .btn--solid:hover { background: var(--color-accent-hover); transform: translateY(-1px); }
 
 .btn--quiet {
-  border-color: var(--color-border);
-  color: var(--color-text);
+  border-color: rgba(244, 241, 234, 0.3);
+  color: #EDE8DC;
   background: var(--color-raised);
 }
 
@@ -1078,7 +1078,7 @@ a { color: inherit; }
   font-size: 10.5px;
   font-weight: 400;
   letter-spacing: 0.01em;
-  opacity: 0.72;
+  opacity: 0.92;
 }
 
 .btn__pulse {
@@ -1174,4 +1174,20 @@ html.has-js .hero__title .word.is-in {
     opacity: 1;
     transform: none;
   }
+}
+
+.hero__note {
+  margin: 22px 0 0;
+  max-width: 46ch;
+  font-size: 12.5px;
+  line-height: 1.6;
+  letter-spacing: 0.01em;
+  color: #B7BDAF;
+}
+.hero__note code {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.95em;
+  padding: 1px 4px;
+  border: 1px solid rgba(244, 241, 234, 0.22);
+  border-radius: 2px;
 }
