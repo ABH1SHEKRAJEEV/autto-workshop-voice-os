@@ -81,25 +81,19 @@ export function BayStoriesRail({
         {/* Top Garage Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-pit-line">
           <div className="flex items-center gap-3">
-            <AuttoMark size={36} className="shrink-0" />
+            <AuttoMark size={40} className="shrink-0 text-ticket-ivory" />
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold tracking-tight text-ticket-ivory font-mono">
+                <h1 className="text-base font-bold tracking-[0.16em] text-ticket-ivory font-mono">
                   AUTTO
                 </h1>
                 <span className="px-1.5 py-0.5 rounded-[2px] text-[10px] font-mono uppercase bg-pit-black text-ticket-grey border border-pit-line">
                   Hands-Free Voice OS
                 </span>
-                <span
-                  className="px-1.5 py-0.5 rounded-[2px] text-[10px] font-mono bg-pit-black text-ticket-grey border border-pit-line"
-                  title="Runtime capability detected from server environment at request time"
-                >
-                  {runtimeCapabilities?.modeLabel ||
-                    "Local Hinglish Engine (API Key Not Set)"}
-                </span>
               </div>
               <p className="text-xs text-ticket-grey">
                 {workshopName} · Shop Floor Voice Register
+
                 {runtimeCapabilities?.hasTwilioConfig
                   ? " · WhatsApp Cloud Live"
                   : " · wa.me Drawer"}

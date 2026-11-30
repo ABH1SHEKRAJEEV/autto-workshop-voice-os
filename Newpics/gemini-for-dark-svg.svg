@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 228 64" width="228" height="64" fill="none">
+  <title>AUTTO - Workshop Voice OS</title>
+  
+  <path d="M10 2 H54 L62 10 V54 L54 62 H10 L2 54 V10 Z" fill="#FF6B00" />
+  <path d="M10 52 L22 12 H42 L54 52 H45 L36 22 H28 L19 52 Z" fill="#0B0C0E" />
+  <rect x="24" y="42" width="4" height="10" fill="#0B0C0E" />
+  <rect x="30" y="34" width="4" height="18" fill="#0B0C0E" />
+  <rect x="36" y="42" width="4" height="10" fill="#0B0C0E" />
+
+  
+  <g fill="#F4F1EA">
+    
+    <path fill-rule="evenodd" d="M78 42 L85.5 14 H92.5 L100 42 H94.5 L92.8 35 H85.2 L83.5 42 Z M86.5 30 H91.5 L89 20 Z" />
+    
+    <path d="M108 14 H113 V34 L116 37 H120 L123 34 V14 H128 V36 L122 42 H114 L108 36 Z" />
+    
+    <path d="M135 14 H155 V19 H147.5 V42 H142.5 V19 H135 Z" />
+    
+    <path d="M160 14 H180 V19 H172.5 V42 H167.5 V19 H160 Z" />
+    
+    <path fill-rule="evenodd" d="M193 14 H203 L209 20 V36 L203 42 H193 L187 36 V20 Z M195 19 H201 L204 22 V34 L201 37 H195 L192 34 V22 Z" />
+  </g>
+
+  
+  <rect x="78" y="49" width="22" height="2.5" fill="#FF6B00" />
+  <text x="106" y="53" fill="#9BA3B0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" font-weight="600" letter-spacing="1.4">WORKSHOP VOICE OS</text>
+</svg>

@@ -15,7 +15,7 @@ const DEFAULT_SVG_PROPS = {
   strokeLinejoin: "miter" as const
 };
 
-/** Brand mark: an ink waveform inside an orange workshop ticket. */
+/** Brand mark: a job card with a dog-eared corner and one punched square. */
 export function AuttoMark({ size = 32, className = "", ...rest }: AuttoIconProps) {
   return (
     <svg
@@ -24,12 +24,13 @@ export function AuttoMark({ size = 32, className = "", ...rest }: AuttoIconProps
       viewBox="0 0 32 32"
       className={className}
       aria-hidden="true"
+      fill="currentColor"
       {...rest}
     >
-      <rect x="1" y="1" width="30" height="30" rx="7" fill="#FF6B00" />
-      <rect x="9.8" y="12" width="3" height="8" rx="1.5" fill="#0B0C0E" />
-      <rect x="14.5" y="8.5" width="3" height="15" rx="1.5" fill="#0B0C0E" />
-      <rect x="19.2" y="12" width="3" height="8" rx="1.5" fill="#0B0C0E" />
+      <path
+        fillRule="evenodd"
+        d="M9 3h9l11 11v9a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6V9a6 6 0 0 1 6-6Zm3.4 7.2a3.2 3.2 0 0 0-3.2 3.2v5.2a3.2 3.2 0 0 0 3.2 3.2h7.2a3.2 3.2 0 0 0 3.2-3.2v-5.2a3.2 3.2 0 0 0-3.2-3.2h-7.2Z"
+      />
     </svg>
   );
 }
