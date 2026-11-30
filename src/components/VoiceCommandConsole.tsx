@@ -74,13 +74,6 @@ const HANDS_FREE_VOICE_DECK: QuickVoiceSample[] = [
     tone: "orange"
   },
   {
-    id: "slang-adhoc-4821",
-    stepTag: "SLANG + CUSTOM",
-    label: "Guddi Pad & Silencer Welding",
-    utterance: "4821 mein guddi pad 340 rupaye aur silencer welding 250 daala",
-    tone: "amber"
-  },
-  {
     id: "undo-price-4821",
     stepTag: "3. VOICE UNDO",
     label: "Fix Oil Price (420 to 390)",
@@ -95,8 +88,15 @@ const HANDS_FREE_VOICE_DECK: QuickVoiceSample[] = [
     tone: "emerald"
   },
   {
+    id: "slang-adhoc-4821",
+    stepTag: "BONUS · SLANG",
+    label: "Guddi Pad & Silencer Welding",
+    utterance: "4821 mein guddi pad 340 rupaye aur silencer welding 250 daala",
+    tone: "amber"
+  },
+  {
     id: "switch-8812",
-    stepTag: "SWITCH BAY",
+    stepTag: "BONUS · SWITCH BAY",
     label: "Check Auto-Rickshaw 8812",
     utterance: "Gaadi 8812 check karo",
     tone: "amber"
@@ -217,7 +217,7 @@ export function VoiceCommandConsole({
   // Armed by default: a wake word nobody switched on is not a wake word.
   const [wakeEnabled, setWakeEnabled] = useState(false);
   const [wakeSupported, setWakeSupported] = useState(false);
-  const [showDeck, setShowDeck] = useState(false);
+  const [showDeck, setShowDeck] = useState(true);
   const [showTools, setShowTools] = useState(false);
   const [showTelemetry, setShowTelemetry] = useState(false);
   const [voiceOptions, setVoiceOptions] = useState<
@@ -1106,22 +1106,27 @@ export function VoiceCommandConsole({
 
       {/* Natural Shop-Floor Sample Phrases */}
       <div className="mt-3 pt-3 border-t border-pit-line">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-[11px] font-mono uppercase tracking-wider text-ticket-grey">
-            Try saying hands-free
-          </span>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-2.5">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+            <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-ticket-ivory">
+              6 lines to try
+            </span>
+            <span className="text-[10px] font-mono text-ticket-dim">
+              tap one and it runs hands-free
+            </span>
+          </div>
           <button
             type="button"
             onClick={() => setShowDeck((prev) => !prev)}
             aria-expanded={showDeck}
-            className="px-2 py-0.5 rounded-[2px] text-[10px] font-mono text-ticket-grey hover:text-ticket-ivory bg-pit-black hover:bg-pit-elevated border border-pit-line transition-colors"
+            className="text-[10px] font-mono text-ticket-dim hover:text-ticket-ivory underline decoration-pit-muted underline-offset-2 transition-colors"
           >
-            {showDeck ? "hide 6 examples" : "show 6 examples"}
+            {showDeck ? "hide" : "show"}
           </button>
         </div>
 
         {showDeck && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-[2px] border border-pit-muted bg-pit-slate/40 p-2">
           {HANDS_FREE_VOICE_DECK.map((sample) => {
             // Deck cards are actions, so they stay neutral. The Bench Rule keeps
             // signal orange for the armed bar and the active bay only.
@@ -1134,7 +1139,7 @@ export function VoiceCommandConsole({
                 type="button"
                 disabled={isProcessingCommand || isSpeakingReadback}
                 onClick={() => handleQuickDeckTrigger(sample.utterance)}
-                className="group text-left p-2.5 rounded-[2px] bg-pit-black hover:bg-pit-elevated border border-pit-line hover:border-ticket-dim transition-all duration-150 disabled:opacity-45"
+                className="group text-left p-3 rounded-[2px] bg-pit-black hover:bg-pit-elevated border border-pit-line hover:border-ticket-dim transition-all duration-150 disabled:opacity-45"
               >
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <span
@@ -1145,19 +1150,19 @@ export function VoiceCommandConsole({
                   {sample.tone === "crimson" ? (
                     <UndoRewindIcon
                       size={13}
-                      className="text-signal-crimson opacity-80 group-hover:opacity-100"
+                      className="text-ticket-dim group-hover:text-ticket-ivory transition-colors"
                     />
                   ) : (
                     <NeckbandMicIcon
                       size={13}
-                      className="text-ticket-dim group-hover:text-signal-orange transition-colors"
+                      className="text-ticket-dim group-hover:text-ticket-ivory transition-colors"
                     />
                   )}
                 </div>
                 <p className="text-xs font-semibold text-ticket-ivory mb-0.5">
                   {sample.label}
                 </p>
-                <p className="text-[11px] font-mono text-ticket-grey line-clamp-1">
+                <p className="text-[11px] font-mono text-ticket-grey leading-snug line-clamp-2">
                   &ldquo;{sample.utterance}&rdquo;
                 </p>
               </button>
