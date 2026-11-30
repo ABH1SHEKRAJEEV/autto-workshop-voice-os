@@ -32,8 +32,14 @@ WhatsApp receipt with a real UPI QR. Next.js app plus an optional Piper Hindi si
   and adding one is a deliberate decision, not a convenience.
 - Treat `src/lib/billingEngine.ts` and the money half of `src/lib/intentParser.ts` as
   frozen. If a change must touch them, explain the rupee effect first.
-- Keep the Groq Orpheus path as the second voice branch. `npm run dev` and several
-  checks depend on it.
+- Voice order is ElevenLabs, then local Piper, then Groq Orpheus, then browser. Keep all
+  four branches. ElevenLabs is the best sounding and the least dependable, so a rejected
+  key, an unpaid plan, or a network failure falls through to Piper rather than failing the
+  readback, and the pill names whichever voice actually spoke.
+- `ELEVENLABS_API_KEY` stays optional, server side, and out of the client bundle. Free
+  plans cannot call library voices over the API, so the default is a premade voice and
+  `ELEVENLABS_VOICE_ID` overrides it. Keys live in `.env.local` and `.env` on this
+  machine, both ignored; never in Dockerfile, compose, or source.
 - The sidecar normalises Latin to Devanagari itself. Do not add that mapping to the
   Next route.
 

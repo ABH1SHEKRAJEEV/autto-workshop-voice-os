@@ -93,6 +93,7 @@ async function main() {
   let status = null;
   for (let attempt = 1; attempt <= 60; attempt += 1) {
     status = await probe();
+    if (status && status.activeBackend === "ELEVENLABS_CLOUD") break;
     if (status && status.activeBackend === "INDUS_LOCAL" && status.indusReady) break;
     if (attempt % 5 === 0) {
       const state = status ? status.activeBackend : "no answer yet";
@@ -101,11 +102,25 @@ async function main() {
     await sleep(2000);
   }
 
-  if (!status || status.activeBackend !== "INDUS_LOCAL") {
-    log(`the app is up but the Hindi voice is not. Backend: ${status ? status.activeBackend : "unknown"}`);
+  if (
+    !status ||
+    (status.activeBackend !== "INDUS_LOCAL" &&
+      status.activeBackend !== "ELEVENLABS_CLOUD")
+  ) {
+    log(`the app is up but no voice is available. Backend: ${status ? status.activeBackend : "unknown"}`);
     if (status?.localVoiceError) log(`voice error: ${status.localVoiceError}`);
     log("Check: docker compose --profile neural-tts logs tts");
     process.exit(1);
+  }
+
+  // The cloud voice has no local sidecar to name, so it is checked by name here.
+  if (status.activeBackend === "ELEVENLABS_CLOUD") {
+    console.log("");
+    log(`ready: ${APP_URL}`);
+    log("voice: ElevenLabs cloud voice (local Pi voice stays on standby)");
+    log("the pill names whichever voice actually speaks, never the one configured");
+    log("stop with: docker compose --profile neural-tts down");
+    return;
   }
 
   const voice = (status.localVoice || "").toLowerCase();

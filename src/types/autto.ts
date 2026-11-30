@@ -257,13 +257,18 @@ export interface RuntimeCapabilities {
  * proves nothing, because compose sets it even when the neural profile is off.
  * Only a successful /health probe with ready true counts as a local voice.
  */
-export type TtsActiveBackend = "INDUS_LOCAL" | "GROQ_CLOUD" | "BROWSER_FALLBACK";
+export type TtsActiveBackend =
+  | "ELEVENLABS_CLOUD"
+  | "INDUS_LOCAL"
+  | "GROQ_CLOUD"
+  | "BROWSER_FALLBACK";
 
 export interface TtsStatusResponse {
   ok: true;
   indusReachable: boolean;
   indusReady: boolean;
   hasCloudVoice: boolean;
+  hasElevenLabs: boolean;
   activeBackend: TtsActiveBackend;
   /** Which voice the sidecar reports, e.g. "piper hi_IN (pratham)". */
   localVoice: string | null;

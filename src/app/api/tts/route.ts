@@ -27,6 +27,10 @@ const CLOUD_VOICE_UNAVAILABLE = "CLOUD_VOICE_UNAVAILABLE";
 const CLOUD_VOICE_BAD_REQUEST = "CLOUD_VOICE_BAD_REQUEST";
 
 const MAX_SPOKEN_CHARS = 400;
+const ELEVEN_TIMEOUT_MS = 6000;
+/** A premade voice, because free plans cannot call library voices over the API. */
+const ELEVEN_DEFAULT_VOICE = "EXAVITQu4vr4xnSDxMaL";
+const ELEVEN_MODEL = "eleven_multilingual_v2";
 const MAX_CLOUD_CALLS_PER_MINUTE = 40;
 const SIDECAR_TIMEOUT_MS = 3500;
 const SIDECAR_HEALTH_TIMEOUT_MS = 300;
@@ -54,6 +58,12 @@ function readGroqKey(): string | null {
   if (!key || key === "your_optional_groq_key_here" || key.length <= 20) {
     return null;
   }
+  return key;
+}
+
+function readElevenKey(): string | null {
+  const key = process.env.ELEVENLABS_API_KEY?.trim();
+  if (!key || key.length <= 20) return null;
   return key;
 }
 
@@ -146,12 +156,14 @@ export async function GET(): Promise<NextResponse<TtsStatusResponse>> {
   }
 
   const hasCloudVoice = readGroqKey() !== null;
-  const activeBackend: TtsActiveBackend =
-    indusReachable && indusReady
-      ? "INDUS_LOCAL"
-      : hasCloudVoice
-      ? "GROQ_CLOUD"
-      : "BROWSER_FALLBACK";
+  const hasElevenLabs = readElevenKey() !== null;
+  const activeBackend: TtsActiveBackend = hasElevenLabs
+    ? "ELEVENLABS_CLOUD"
+    : indusReachable && indusReady
+    ? "INDUS_LOCAL"
+    : hasCloudVoice
+    ? "GROQ_CLOUD"
+    : "BROWSER_FALLBACK";
 
   return NextResponse.json(
     {
@@ -159,12 +171,71 @@ export async function GET(): Promise<NextResponse<TtsStatusResponse>> {
       indusReachable,
       indusReady,
       hasCloudVoice,
+      hasElevenLabs,
       activeBackend,
       localVoice,
       localVoiceError
     },
     { headers: { "Cache-Control": "no-store" } }
   );
+}
+
+/**
+ * Branch 0: ElevenLabs. A rejected or unpaid key must cost one request and then
+ * get out of the way, so the local Hindi voice speaks before the shop notices.
+ */
+let elevenDisabledUntil = 0;
+
+async function tryElevenLabs(text: string): Promise<NextResponse | null> {
+  const key = readElevenKey();
+  if (!key || Date.now() < elevenDisabledUntil) return null;
+
+  const cacheKey = `eleven|${text}`;
+  const cached = audioCache.get(cacheKey);
+  if (cached) return audioResponse(cached, "cache");
+
+  const voiceId =
+    process.env.ELEVENLABS_VOICE_ID?.trim() || ELEVEN_DEFAULT_VOICE;
+  try {
+    const upstream = await fetch(
+      `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "xi-api-key": key
+        },
+        body: JSON.stringify({
+          text,
+          model_id: ELEVEN_MODEL,
+          voice_settings: { stability: 0.45, similarity_boost: 0.75 }
+        }),
+        signal: AbortSignal.timeout(ELEVEN_TIMEOUT_MS),
+        cache: "no-store"
+      }
+    );
+
+    if (upstream.status === 401 || upstream.status === 402) {
+      // Bad key, or a free plan asking for a library voice. Stop trying and let
+      // the local voice take over instead of failing the readback.
+      elevenDisabledUntil = Date.now() + 60_000;
+      return null;
+    }
+    if (!upstream.ok) return null;
+
+    const body = await upstream.arrayBuffer();
+    if (body.byteLength === 0) return null;
+
+    const entry: CachedAudio = {
+      body,
+      contentType:
+        upstream.headers.get("content-type")?.split(";")[0] || "audio/mpeg"
+    };
+    rememberAudio(cacheKey, entry);
+    return audioResponse(entry, "elevenlabs");
+  } catch {
+    return null;
+  }
 }
 
 /** One attempt at the local sidecar. Returns null so the caller can fall back. */
@@ -235,6 +306,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       "Too many readback requests. Browser voice is speaking."
     );
   }
+
+  // Branch 0: the best-sounding voice, when a key is configured.
+  const eleven = await tryElevenLabs(text);
+  if (eleven) return eleven;
 
   // Branch 1: the local neural voice, when the profile is running.
   const serviceUrl = readTtsServiceUrl();

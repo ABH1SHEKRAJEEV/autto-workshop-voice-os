@@ -747,7 +747,9 @@ export function VoiceCommandConsole({
   // Honest labels only. A label is shown when a probe proved that voice can
   // actually speak, never because an environment variable exists.
   const serverVoiceLabel =
-    ttsBackend === "INDUS_LOCAL"
+    ttsBackend === "ELEVENLABS_CLOUD"
+      ? "Cloud: ElevenLabs"
+      : ttsBackend === "INDUS_LOCAL"
       ? "Neural: Piper Hindi (Local)"
       : ttsBackend === "GROQ_CLOUD"
       ? "Cloud: Groq Orpheus"

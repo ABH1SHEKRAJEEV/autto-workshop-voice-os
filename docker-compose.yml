@@ -16,6 +16,10 @@ services:
       # Optional Groq pass. Empty by default so zero-key boot is unchanged.
       - GROQ_API_KEY=${GROQ_API_KEY:-}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      # Optional best-sounding voice. Empty by default, and a rejected or unpaid
+      # key falls through to the local Pi voice instead of failing the readback.
+      - ELEVENLABS_API_KEY=${ELEVENLABS_API_KEY:-}
+      - ELEVENLABS_VOICE_ID=${ELEVENLABS_VOICE_ID:-}
       # Only resolvable when the neural-tts profile is running. A failed lookup
       # is how /api/tts learns that the sidecar is absent, so this is safe to set
       # unconditionally.
