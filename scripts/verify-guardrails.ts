@@ -171,7 +171,9 @@ check("Readback speaks the whole line, not a summary", () => {
     "the cap must sit under the 400 character route and sidecar limits"
   );
   assert.ok(
-    read("src/app/page.tsx").includes("hindiText: data.spokenFeedback.hindiReadback,"),
+    /hindiText:\s*data\.spokenFeedback\.hindiReadback/.test(
+      read("src/app/page.tsx")
+    ),
     "the console must speak hindiReadback, not the short summary"
   );
 });
@@ -198,6 +200,12 @@ check("The readback length cap is the same on both sides of the container", () =
     routeCap,
     sidecarCap,
     "route and sidecar caps drifted: a longer line silently becomes a 503"
+  );
+  const clientCap = (read("src/lib/ttsEngine.ts").match(/MAX_SPOKEN_CHARS = (\d+)/) || [])[1];
+  assert.ok(clientCap, "the client must declare its own speech cap");
+  assert.ok(
+    Number(clientCap) <= Number(routeCap),
+    "the client cap must stay at or under the route cap, or long lines become 400s"
   );
 });
 

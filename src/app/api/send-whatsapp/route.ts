@@ -157,7 +157,9 @@ export async function POST(
       `*Total Bill:* Rs ${activeJob.grandTotalInr} (incl. GST Rs ${activeJob.totalGstInr})`,
       `*Paid Now:* Rs ${activeJob.amountPaidInr} (${activeJob.paymentMode})`,
       `*Balance Udhaar:* Rs ${activeJob.udhaarLoggedThisJobInr}`,
-      `*Pay via UPI:* ${upiPayload.upiUri}`
+      ...(activeJob.udhaarLoggedThisJobInr > 0
+        ? [`*Pay via UPI:* ${upiPayload.upiUri}`]
+        : [])
     ].join("\n");
 
     const dispatchRecord: WhatsAppDispatchRecord = {

@@ -220,10 +220,6 @@ export function setActiveTtsBackend(backend: TtsActiveBackend): void {
   }
 }
 
-export function getActiveTtsBackend(): TtsActiveBackend {
-  return activeBackend;
-}
-
 const SERVER_VOICE_TIMEOUT_MS = 4000;
 const MAX_CACHED_CLIPS = 12;
 
@@ -314,13 +310,13 @@ function selectPreferredIndianVoice(
 // into "rupaye". Cutting at a sentence boundary keeps the last words readable.
 const MAX_SPOKEN_CHARS = 380;
 
-function compactForSpeech(text: string, english: boolean): string {
+export function compactForSpeech(text: string, english: boolean): string {
   const cleaned = text
     // Keep the brackets that carry money, drop the ones that carry part specs:
     // "(Rs 680)" is worth saying, "(4Ah / 5Ah)" and "(NGK / Bosch Standard)" are
     // not, and spoken as units they become nonsense.
     .replace(/\(([^)]*)\)/g, (_m, inner: string) =>
-      /(?:rs|inr|rupaye)/i.test(inner) ? ` ${inner} ` : " "
+      /\b(?:rs|inr|rupaye)\b/i.test(inner) ? ` ${inner} ` : " "
     )
     .replace(/\s+/g, " ")
     .replace(/\s+([.,])/g, "$1")

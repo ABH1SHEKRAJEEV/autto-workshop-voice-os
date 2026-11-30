@@ -363,7 +363,9 @@ export async function POST(
           `*Total Bill:* Rs ${jobCard.grandTotalInr} (incl. GST Rs ${jobCard.totalGstInr})`,
           `*Paid Now:* Rs ${jobCard.amountPaidInr} (${jobCard.paymentMode})`,
           `*Balance Udhaar:* Rs ${jobCard.udhaarLoggedThisJobInr}`,
-          `*Pay via UPI:* ${upiPayload.upiUri}`
+          ...(jobCard.udhaarLoggedThisJobInr > 0
+            ? [`*Pay via UPI:* ${upiPayload.upiUri}`]
+            : [])
         ].join("\n");
 
         latestDispatch = {

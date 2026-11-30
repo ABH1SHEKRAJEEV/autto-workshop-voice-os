@@ -49,6 +49,8 @@ VOICE_FILES = {
 
 _state: dict[str, object] = {"ready": False, "voice": None, "error": None, "name": VOICE_NAME}
 _load_lock = threading.Lock()
+# FastAPI runs the sync handler in a thread pool; all threads share one voice.
+_synthesis_lock = threading.Lock()
 
 
 def _load_voice() -> None:
@@ -104,7 +106,7 @@ def _render_wav(spoken: str) -> bytes:
         volume=1.0,
     )
 
-    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as handle:
+    with _synthesis_lock, tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as handle:
         path = handle.name
     try:
         # piper writes through a wave.Wave_write handle, not a plain file.

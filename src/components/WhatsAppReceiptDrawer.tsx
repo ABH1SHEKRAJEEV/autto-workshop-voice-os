@@ -50,10 +50,9 @@ export function WhatsAppReceiptDrawer({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  const amountDueForUpi =
-    jobCard.udhaarLoggedThisJobInr > 0
-      ? jobCard.udhaarLoggedThisJobInr
-      : jobCard.grandTotalInr;
+  // A paid job owes nothing. Falling back to the grand total put a payable QR
+  // on a receipt that was already settled, which invites a double payment.
+  const amountDueForUpi = Math.max(0, jobCard.udhaarLoggedThisJobInr);
 
   const upiPayload = useMemo(
     () =>
@@ -184,16 +183,29 @@ export function WhatsAppReceiptDrawer({
           {/* Dynamic UPI QR Payment Card */}
           <div className="p-4 rounded-[3px] bg-pit-black border border-pit-line grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
             <div className="sm:col-span-5 flex flex-col items-center justify-center rounded-[2px] bg-ticket-ivory p-3">
-              {/* Real QR from qrcode-generator: only numeric SVG attributes. */}
-              <div
-                role="img"
-                aria-label="UPI payment QR code"
-                className="w-36 h-36 [&>svg]:w-full [&>svg]:h-full"
-                dangerouslySetInnerHTML={{ __html: qrSvg }}
-              />
-              <span className="mt-1.5 text-[10px] font-mono font-bold text-pit-black uppercase">
-                Scan With Any UPI App
-              </span>
+              {amountDueForUpi > 0 ? (
+                <>
+                  {/* Real QR from qrcode-generator: only numeric SVG attributes. */}
+                  <div
+                    role="img"
+                    aria-label="UPI payment QR code"
+                    className="w-36 h-36 [&>svg]:w-full [&>svg]:h-full"
+                    dangerouslySetInnerHTML={{ __html: qrSvg }}
+                  />
+                  <span className="mt-1.5 text-[10px] font-mono font-bold text-pit-black uppercase">
+                    Scan With Any UPI App
+                  </span>
+                </>
+              ) : (
+                <div className="w-36 h-36 flex flex-col items-center justify-center border-2 border-dashed border-pit-line/40 rounded-[2px]">
+                  <span className="text-[11px] font-mono font-bold text-pit-black uppercase">
+                    Paid In Full
+                  </span>
+                  <span className="mt-1 text-[9px] font-mono text-pit-black/60">
+                    No balance due
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="sm:col-span-7 space-y-2 text-xs font-mono">

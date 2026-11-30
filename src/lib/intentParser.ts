@@ -563,6 +563,59 @@ function coerceNluShape(value: unknown): unknown {
   return out;
 }
 
+/**
+ * A price is real only when the mechanic said that number. Both optional NLU
+ * passes end here, because an invented rupee figure is the one failure this
+ * product cannot absorb.
+ */
+function guardUnspokenPrices(
+  parsed: ParsedVoiceCommand,
+  rawUtterance: string
+): ParsedVoiceCommand {
+  const spokenNumbers = new Set(
+    (rawUtterance.match(/\d+/g) || []).map((digits) => Number(digits))
+  );
+  const hindiNumbers: Record<string, number> = {
+    ek: 1, do: 2, teen: 3, char: 4, panch: 5, chhe: 6, saat: 7, aath: 8, nau: 9, das: 10
+  };
+  for (const word of rawUtterance.toLowerCase().split(/[^a-z0-9]+/)) {
+    const value = hindiNumbers[word];
+    if (value) spokenNumbers.add(value);
+  }
+
+  return {
+    ...parsed,
+    itemsToAdd: parsed.itemsToAdd.map((item) =>
+      item.spokenUnitPriceInr !== null &&
+      item.spokenUnitPriceInr !== undefined &&
+      !spokenNumbers.has(item.spokenUnitPriceInr)
+        ? { ...item, spokenUnitPriceInr: null }
+        : item
+    )
+  };
+}
+
+/** Shared tail of both remote NLU passes: shape, schema, price guard. */
+function readRemoteNlu(
+  rawJsonText: string,
+  rawUtterance: string,
+  engineUsed: "GEMINI_STRUCTURED_NLU" | "GROQ_STRUCTURED_NLU",
+  startTime: number
+): {
+  parsed: ParsedVoiceCommand;
+  engineUsed: "GEMINI_STRUCTURED_NLU" | "GROQ_STRUCTURED_NLU";
+  latencyMs: number;
+} {
+  const validated = ParsedVoiceCommandSchema.parse(
+    coerceNluShape(JSON.parse(rawJsonText))
+  );
+  return {
+    parsed: guardUnspokenPrices(validated, rawUtterance),
+    engineUsed,
+    latencyMs: Math.max(4, Date.now() - startTime)
+  };
+}
+
 export async function parseWorkshopVoiceCommand(
   rawUtterance: string
 ): Promise<{
@@ -611,14 +664,12 @@ export async function parseWorkshopVoiceCommand(
         const rawJsonText =
           data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
         if (rawJsonText) {
-          const validated = ParsedVoiceCommandSchema.parse(
-            coerceNluShape(JSON.parse(rawJsonText))
+          return readRemoteNlu(
+            rawJsonText,
+            rawUtterance,
+            "GEMINI_STRUCTURED_NLU",
+            startTime
           );
-          return {
-            parsed: validated,
-            engineUsed: "GEMINI_STRUCTURED_NLU",
-            latencyMs: Date.now() - startTime
-          };
         }
       }
     } catch {
@@ -678,31 +729,12 @@ export async function parseWorkshopVoiceCommand(
         const groqData = await groqResponse.json();
         const groqText = groqData?.choices?.[0]?.message?.content || "";
         if (groqText) {
-          const validated = ParsedVoiceCommandSchema.parse(
-            coerceNluShape(JSON.parse(groqText))
+          return readRemoteNlu(
+            groqText,
+            rawUtterance,
+            "GROQ_STRUCTURED_NLU",
+            startTime
           );
-          const spokenDigits = new Set((rawUtterance.match(/\d+/g) || []).map((d) => Number(d)));
-          const hindiNumbers: Record<string, number> = {
-            ek: 1, do: 2, teen: 3, char: 4, panch: 5, chhe: 6, saat: 7, aath: 8, nau: 9, das: 10
-          };
-          for (const word of rawUtterance.toLowerCase().split(/[^a-z0-9]+/)) {
-            if (hindiNumbers[word]) spokenDigits.add(hindiNumbers[word]);
-          }
-          const guarded: ParsedVoiceCommand = {
-            ...validated,
-            itemsToAdd: validated.itemsToAdd.map((item) =>
-              item.spokenUnitPriceInr !== null &&
-              item.spokenUnitPriceInr !== undefined &&
-              !spokenDigits.has(item.spokenUnitPriceInr)
-                ? { ...item, spokenUnitPriceInr: null }
-                : item
-            )
-          };
-          return {
-            parsed: guarded,
-            engineUsed: "GROQ_STRUCTURED_NLU",
-            latencyMs: Date.now() - startTime
-          };
         }
       }
     } catch {

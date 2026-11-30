@@ -13,7 +13,7 @@ WhatsApp receipt with a real UPI QR. Next.js app plus an optional Piper Hindi si
 ## Done means, in this order
 
 1. `npx tsc --noEmit` is clean.
-2. `npm run test:all` passes (78 assertions today).
+2. `npm run test:all` passes (84 assertions today, plus 48 voice checks in the image build).
 3. `npm run build` succeeds.
 4. UI changes: load `http://localhost:3000` in the browser and look at the result.
    Type checks do not prove a page renders or a voice plays.

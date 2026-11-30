@@ -25,6 +25,7 @@ CORPUS = [
     "GST 189.15, HSN 9987, UPI, WhatsApp, OTP, QR, ABS.",
     "Payment successful, report WhatsApp par bhej diya.",
     "Udhaar 610 rupaye, UPI se jama karna hai.",
+    "Total 1240 rupaye, khaata 960, GST 189.15.",
     "Aakhri item hata diya. Naya total 1210 rupaye hai.",
     "Maintenance-Free Battery (4Ah / 5Ah), Drive Chain and Wheel Alignment, Tubeless Tyre Puncture, Bosch Bendix.",
     "Gaadi 4821 customer Meera Nair, Salim Thomas, Raju.",
@@ -53,6 +54,8 @@ EXPECTED = {
     "प्लस": "generic transliteration said प्लुस",
     "एंड": "& must be the word and, never ampersand",
     "प्रतिशत": "% must be spoken in Hindi, never percent",
+    "एक हज़ार दो सौ चालीस": "amounts are words, not codes read digit by digit",
+    "नौ सौ साठ": "khata 960 must sound like a number",
 }
 
 

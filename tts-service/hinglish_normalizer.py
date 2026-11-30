@@ -338,6 +338,79 @@ def _space_four_digit_codes(match: re.Match[str]) -> str:
     return " ".join(match.group(0))
 
 
+# Amounts are numbers, not codes: "1240" should be "baarah sau chalis", not
+# "ek do chaar shunya". Bay and plate numbers are protected first so they keep
+# the digit-by-digit reading.
+_HINDI_ONES = [
+    "शून्य", "एक", "दो", "तीन", "चार", "पाँच", "छह", "सात", "आठ", "नौ",
+    "दस", "ग्यारह", "बारह", "तेरह", "चौदह", "पंद्रह", "सोलह", "सत्रह",
+    "अठारह", "उन्नीस",
+]
+_HINDI_TENS = ["", "", "बीस", "तीस", "चालीस", "पचास", "साठ", "सत्तर", "अस्सी", "नब्बे"]
+VEHICLE_NUMBER = re.compile(
+    r"(?i)"
+    r"(?:\b(?:bay|gaadi|gadi|bike|auto|scooter|vehicle|number|no|plate)\s+)(\d{4})\b"
+    r"|\b(\d{4})(?=\s+(?:mein|me|ka|ki|ke|par|se|check|report|bill|history)\b)"
+    r"|(?<=[-A-Z])(\d{1,4})\b"
+)
+AMOUNT = re.compile(r"\b\d{2,}(?:\d+)?\b")
+# A code already spoken digit by digit ("1 9 0 4") must survive a second pass
+# unchanged, or normalising twice would turn it into number words.
+SPACED_CODE = re.compile(r"(?<!\d)\d(?:\s+\d){1,}(?!\d)")
+# Model badges with a number and letters: 450X, 12V, 125S. Spoken as a number
+# plus letter names, never left half Latin.
+ALNUM_UNIT = re.compile(r"\b(\d{1,4})([A-Za-z]{1,3})\b")
+# A word-safe marker: digits wrapped in letters have no word boundary, so the
+# amount pass below cannot touch a protected bay or plate number.
+CODE_MARK = "qcode"
+
+
+def _hindi_below_hundred(number: int) -> str:
+    if number < 20:
+        return _HINDI_ONES[number]
+    tens, ones = divmod(number, 10)
+    return _HINDI_TENS[tens] + (" " + _HINDI_ONES[ones] if ones else "")
+
+
+def hindi_number(number: int) -> str:
+    if number < 100:
+        return _hindi_below_hundred(number)
+    if number < 1000:
+        hundreds, rest = divmod(number, 100)
+        return _HINDI_ONES[hundreds] + " सौ" + (" " + _hindi_below_hundred(rest) if rest else "")
+    if number < 100000:
+        thousands, rest = divmod(number, 1000)
+        return _hindi_below_hundred(thousands) + " हज़ार" + (
+            " " + hindi_number(rest) if rest else ""
+        )
+    lakhs, rest = divmod(number, 100000)
+    return _hindi_below_hundred(lakhs) + " लाख" + (" " + hindi_number(rest) if rest else "")
+
+
+def _speak_amount(match: re.Match[str]) -> str:
+    raw = match.group(0)
+    whole, _, fraction = raw.partition(".")
+    spoken = hindi_number(int(whole))
+    if fraction:
+        spoken += " दशमलव " + hindi_number(int(fraction))
+    return f" {spoken} "
+
+
+def _speak_alnum_unit(match: re.Match[str]) -> str:
+    number = hindi_number(int(match.group(1)))
+    letters = " ".join(LETTER_NAMES[letter.lower()] for letter in match.group(2))
+    return f" {number} {letters} "
+
+
+def _protect_spaced_code(match: re.Match[str]) -> str:
+    return f" {CODE_MARK}{match.group(0).replace(' ', '')}{CODE_MARK} "
+
+
+def _protect_vehicle_number(match: re.Match[str]) -> str:
+    digits = next(group for group in match.groups() if group)
+    return f" {CODE_MARK}{digits}{CODE_MARK} "
+
+
 def normalize_for_piper(text: str) -> str:
     """Return the sentence in Devanagari, ready for the Hindi Piper voice."""
     cleaned = SYMBOL_PATTERN.sub(
@@ -346,9 +419,18 @@ def normalize_for_piper(text: str) -> str:
     if not cleaned:
         return ""
 
-    spaced = re.sub(r"\b\d{4}\b", _space_four_digit_codes, cleaned)
-    spaced = MODEL_SUFFIX.sub(_speak_model_suffix, spaced)
+    spaced = MODEL_SUFFIX.sub(_speak_model_suffix, cleaned)
     spaced = ORDINAL.sub(_speak_ordinal, spaced)
+    spaced = ALNUM_UNIT.sub(_speak_alnum_unit, spaced)
+    spaced = VEHICLE_NUMBER.sub(_protect_vehicle_number, spaced)
+    spaced = SPACED_CODE.sub(_protect_spaced_code, spaced)
+    # Everything left is money or a count, so it gets words, not digits.
+    spaced = AMOUNT.sub(_speak_amount, spaced)
+    spaced = re.sub(
+        rf"{CODE_MARK}(\d+){CODE_MARK}",
+        lambda match: " ".join(match.group(1)),
+        spaced,
+    )
 
     out: list[str] = []
     for token in TOKEN_PATTERN.findall(spaced):

@@ -59,14 +59,22 @@ function readRuntimeCapabilities(): RuntimeCapabilities {
 }
 
 export async function GET(): Promise<NextResponse<VehiclesApiResponse>> {
-  const state = loadDatabaseState();
-  return NextResponse.json({
-    ok: true,
-    state,
-    catalogCount: WORKSHOP_CATALOG.length,
-    catalog: WORKSHOP_CATALOG,
-    runtimeCapabilities: readRuntimeCapabilities()
-  });
+  try {
+    const state = loadDatabaseState();
+    return NextResponse.json({
+      ok: true,
+      state,
+      catalogCount: WORKSHOP_CATALOG.length,
+      catalog: WORKSHOP_CATALOG,
+      runtimeCapabilities: readRuntimeCapabilities()
+    });
+  } catch (err: unknown) {
+    // A corrupt file is refused on purpose. Say so in the shape the console
+    // already renders, instead of a 500 the user reads as "server is down".
+    const message =
+      err instanceof Error ? err.message : "Workshop database is unreadable.";
+    return NextResponse.json({ ok: false, error: message }, { status: 503 });
+  }
 }
 
 const VehicleActionSchema = z.discriminatedUnion("action", [
