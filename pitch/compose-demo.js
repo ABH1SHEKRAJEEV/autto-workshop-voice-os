@@ -10,12 +10,12 @@ const env = Object.fromEntries(
 const dur = (f) => Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", f]).toString().trim());
 
 const LINES = [
-  ["n1", "A garage counter in Trivandrum. The mechanic's hands are covered in grease, so he never touches the keyboard or the phone. He speaks, and the job card writes itself."],
+  ["n1", "A garage counter in Trivandrum. His hands are covered in grease, so he never touches the screen."],
   ["n2", "He opens a bay by voice."],
-  ["n3", "Then the repair, spoken as one sentence. Nothing typed."],
-  ["n4", "He corrects himself out loud, the way he would to an apprentice."],
-  ["n5", "Then the money. Six hundred by UPI, the rest as udhaar, and a receipt the customer can open on WhatsApp."],
-  ["n6", "One command runs it. No keys. If the cloud disappears it still bills, with the local Hindi voice."]
+  ["n3", "Then the repair, as one sentence."],
+  ["n4", "He corrects himself out loud."],
+  ["n5", "Then the money, and a receipt on WhatsApp."],
+  ["n6", "One command, no keys, and a local Hindi voice if the cloud is gone."]
 ];
 
 (async () => {
@@ -53,36 +53,31 @@ const LINES = [
     reads.push(file);
   }
 
-  // Video: landing, the four typed lines, the receipt. Dead air removed.
-  const cuts = [
-    [0.8, 6.6], [8.2, 14.2], [30.6, 38.2], [44.2, 51.2], [55.8, 62.6], [91.2, 94.8]
-  ];
-  const trim = cuts.map(([a, b], i) => `[0:v]trim=${a}:${b},setpts=PTS-STARTPTS[v${i}]`).join(";");
-  const concat = cuts.map((_, i) => `[v${i}]`).join("") + `concat=n=${cuts.length}:v=1:a=0[vc]`;
-
-  // Audio: title card hold, then narration -> readback -> narration, never both.
+  // Audio follows the real recording, so every readback lands under the screen
+  // moment that produced it and is allowed to finish its sentence.
   const plan = [];
-  let cursor = 2.2;
-  const add = (file, gapBefore = 0.22) => {
-    cursor += gapBefore;
-    const seconds = Math.min(dur(file), 4.2);
-    plan.push({ file, at: cursor, duration: seconds });
-    cursor += seconds;
-    return plan[plan.length - 1];
+  let free = 0;
+  const add = (file, at, gap = 0.3) => {
+    const seconds = dur(file);
+    const startAt = Math.max(at, free + gap);
+    plan.push({ file, at: startAt, duration: seconds });
+    free = startAt + seconds;
+    return startAt;
   };
-  add(n.n1.file, 0.2);
-  add(reads[0], 0.25);
-  add(n.n2.file, 0.3);
-  add(reads[1], 0.25);
-  add(n.n3.file, 0.3);
-  add(reads[2], 0.25);
-  add(n.n4.file, 0.3);
-  add(reads[3], 0.25);
-  add(n.n5.file, 0.3);
-  add(n.n6.file, 0.35);
-  const audioTotal = cursor + 0.8;
+
+  add(n.n1.file, 0.6);
+  for (let i = 0; i < reads.length; i += 1) {
+    const spoken = add(reads[i], ev["submit" + (i + 1)].at + 0.9, 0.35);
+    void spoken;
+    const nextNarr = [null, n.n2.file, n.n3.file, n.n4.file, n.n5.file][i + 1];
+    if (nextNarr) add(nextNarr, free + 0.4, 0.4);
+  }
+  add(n.n6.file, free + 0.6, 0.4);
+  const audioTotal = free + 0.9;
   const videoTotal = dur("pitch/video-raw/autto-demo-raw.webm");
 
+  const trim = "";
+  const concat = "";
   const fig = (() => {
     const src = fs.existsSync("pitch/audio/title.png") ? "pitch/audio/title.png" : null;
     return src;
@@ -92,10 +87,12 @@ const LINES = [
   if (fig) inputs.push("-loop", "1", "-t", "2", "-i", fig);
   for (const p of plan) inputs.push("-i", p.file);
 
-  const chains = [trim, concat];
-  if (fig) chains.push(`[1:v]scale=1280:720,setsar=1[tc]`, `[tc][vc]concat=n=2:v=1:a=0[vcat]`);
-  const baseLabel = fig ? "vcat" : "vc";
-  chains.push(`[${baseLabel}]tpad=stop_mode=clone:stop_duration=${Math.max(0.5, audioTotal - videoTotal).toFixed(2)},fps=30,format=yuv420p[vout]`);
+  const chains = [];
+  if (fig) chains.push(`[1:v]scale=1280:720,setsar=1[tc]`, `[0:v]scale=1280:720,setsar=1[mainv]`, `[tc][mainv]concat=n=2:v=1:a=0[vcat]`);
+  const baseLabel = fig ? "vcat" : "0:v";
+  // Stretch the capture to the audio instead of freezing on the last frame.
+  const factor = Math.max(1, audioTotal / videoTotal);
+  chains.push(`[${baseLabel}]setpts=PTS*${factor.toFixed(3)},tpad=stop_mode=clone:stop_duration=0.6,fps=30,format=yuv420p[vout]`);
 
   const offsetIndex = fig ? 2 : 1;
   plan.forEach((p, i) => {
