@@ -1,0 +1,61 @@
+{
+  "plan": [
+    {
+      "file": "pitch/audio/s1.mp3",
+      "at": 0.6
+    },
+    {
+      "file": "pitch/audio/s2.mp3",
+      "at": 18.599999999999998
+    },
+    {
+      "file": "pitch/audio/s3.mp3",
+      "at": 22.4
+    },
+    {
+      "file": "pitch/audio/readback1.mp3",
+      "at": 21.2
+    },
+    {
+      "file": "pitch/audio/readback2.mp3",
+      "at": 45.9
+    },
+    {
+      "file": "pitch/audio/readback3.mp3",
+      "at": 59.199999999999996
+    },
+    {
+      "file": "pitch/audio/readback4.mp3",
+      "at": 72.89999999999999
+    },
+    {
+      "file": "pitch/audio/s3b.mp3",
+      "at": 38.5
+    },
+    {
+      "file": "pitch/audio/s4.mp3",
+      "at": 34.558457999999995
+    },
+    {
+      "file": "pitch/audio/s5.mp3",
+      "at": 54.999365000000004
+    },
+    {
+      "file": "pitch/audio/s5b.mp3",
+      "at": 69.10000000000001
+    },
+    {
+      "file": "pitch/audio/s6.mp3",
+      "at": 70.524762
+    },
+    {
+      "file": "pitch/audio/s6b.mp3",
+      "at": 86.2
+    },
+    {
+      "file": "pitch/audio/s7.mp3",
+      "at": 94.912744
+    }
+  ],
+  "total": 131.2
+}

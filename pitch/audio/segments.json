@@ -1,0 +1,62 @@
+[
+  {
+    "id": "s1",
+    "text": "This is a two wheeler garage counter. The mechanic's hands are covered in grease, so he never touches the keyboard or the phone. He speaks, and the job card writes itself.",
+    "file": "pitch/audio/s1.mp3",
+    "seconds": 9.473741
+  },
+  {
+    "id": "s2",
+    "text": "Three bikes are in the shop today, and the khata shows three hundred and fifty rupees.",
+    "file": "pitch/audio/s2.mp3",
+    "seconds": 4.690431
+  },
+  {
+    "id": "s3",
+    "text": "He opens a bay by voice.",
+    "file": "pitch/audio/s3.mp3",
+    "seconds": 1.486077
+  },
+  {
+    "id": "s3b",
+    "text": "The answer comes back in Hindi, with the last visit and the old balance, so he never has to look at the screen.",
+    "file": "pitch/audio/s3b.mp3",
+    "seconds": 6.083628
+  },
+  {
+    "id": "s4",
+    "text": "Then the repair, spoken as one sentence. Two parts, one repair, and a warning for the next visit. Twelve hundred and forty rupees, and nothing was typed.",
+    "file": "pitch/audio/s4.mp3",
+    "seconds": 9.566621
+  },
+  {
+    "id": "s5",
+    "text": "He corrects himself the way he would to an apprentice.",
+    "file": "pitch/audio/s5.mp3",
+    "seconds": 2.600635
+  },
+  {
+    "id": "s5b",
+    "text": "The oil goes from four twenty to three ninety. The total drops to twelve hundred and ten, without wiping a screen.",
+    "file": "pitch/audio/s5b.mp3",
+    "seconds": 6.548027
+  },
+  {
+    "id": "s6",
+    "text": "Then the money.",
+    "file": "pitch/audio/s6.mp3",
+    "seconds": 0.975238
+  },
+  {
+    "id": "s6b",
+    "text": "Six hundred paid by UPI, six hundred and ten left as udhaar, and a receipt the customer can open on WhatsApp with a UPI code that actually scans.",
+    "file": "pitch/audio/s6b.mp3",
+    "seconds": 9.334422
+  },
+  {
+    "id": "s7",
+    "text": "One command runs it. No keys are needed. If every cloud service is switched off, it still bills, using the local Hindi voice. The repository is public, and the pitch page is live.",
+    "file": "pitch/audio/s7.mp3",
+    "seconds": 11.935057
+  }
+]
