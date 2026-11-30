@@ -10,6 +10,7 @@ import {
 import { WORKSHOP_CATALOG } from "@/data/workshopCatalog";
 import {
   CROSS_SITE_REJECTION,
+  createRateLimiter,
   isTrustedBrowserRequest
 } from "@/lib/requestGuard";
 import {
@@ -77,6 +78,8 @@ export async function GET(): Promise<NextResponse<VehiclesApiResponse>> {
   }
 }
 
+const withinRateLimit = createRateLimiter(30);
+
 const VehicleActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("SWITCH_BAY"),
@@ -99,6 +102,15 @@ export async function POST(
 ): Promise<NextResponse<VehiclesApiResponse>> {
   if (!isTrustedBrowserRequest(req)) {
     return NextResponse.json(CROSS_SITE_REJECTION, { status: 403 });
+  }
+
+  const clientKey =
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  if (!withinRateLimit(clientKey)) {
+    return NextResponse.json(
+      { ok: false, error: "Too many workshop requests. Wait a minute." },
+      { status: 429 }
+    );
   }
 
   try {

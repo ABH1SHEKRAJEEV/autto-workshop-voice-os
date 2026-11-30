@@ -277,7 +277,14 @@ export function loadDatabaseState(): AuttoDatabaseState {
       parsed = null;
     }
 
-    if (!parsed || !parsed.vehicles || !parsed.jobCards) {
+    if (
+      !parsed ||
+      typeof parsed.vehicles !== "object" ||
+      !parsed.vehicles ||
+      typeof parsed.jobCards !== "object" ||
+      !parsed.jobCards ||
+      !Array.isArray(parsed.dispatches)
+    ) {
       // A truncated file means a crash mid-write. Starting again on seed data
       // would look fine while every real bill is gone, so keep the evidence and
       // refuse to run until someone looks at it.
@@ -315,7 +322,11 @@ export function saveDatabaseState(
   // Write beside the real file, then rename. A crash mid-write then leaves the
   // previous save intact, instead of a truncated file that reads as corrupt.
   const tmpFile = `${DB_FILE}.tmp`;
-  fs.writeFileSync(tmpFile, JSON.stringify(stamped, null, 2), "utf-8");
+  // Owner-only: the file holds customer names and phone numbers.
+  fs.writeFileSync(tmpFile, JSON.stringify(stamped, null, 2), {
+    encoding: "utf-8",
+    mode: 0o600
+  });
   fs.renameSync(tmpFile, DB_FILE);
 
   inMemoryFallbackState = structuredClone(stamped);

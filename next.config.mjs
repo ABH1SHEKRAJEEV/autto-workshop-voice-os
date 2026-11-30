@@ -44,6 +44,16 @@ const nextConfig = {
       {
         key: "Referrer-Policy",
         value: "strict-origin-when-cross-origin"
+      },
+      {
+        // The app needs the microphone and nothing else. Everything else is
+        // denied so a future paste of third-party code cannot ask for it.
+        key: "Permissions-Policy",
+        value: "microphone=(self), camera=(), geolocation=(), payment=(), usb=()"
+      },
+      {
+        key: "Cross-Origin-Opener-Policy",
+        value: "same-origin"
       }
     ];
 

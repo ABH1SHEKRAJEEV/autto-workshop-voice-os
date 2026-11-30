@@ -1,8 +1,10 @@
 services:
   autto:
     build: .
+    # Loopback only. The API is unauthenticated by design for one laptop, so it
+    # must not be reachable from the venue network.
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       - NODE_ENV=production
       - PORT=3000

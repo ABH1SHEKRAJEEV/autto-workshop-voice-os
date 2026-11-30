@@ -6,8 +6,11 @@ import { normalizeIndianPhoneE164 } from "@/lib/plateNormalizer";
 import { buildLockedUpiPaymentPayload } from "@/lib/upiGenerator";
 import {
   CROSS_SITE_REJECTION,
+  createRateLimiter,
   isTrustedBrowserRequest
 } from "@/lib/requestGuard";
+
+const withinRateLimit = createRateLimiter(20);
 import {
   SendWhatsAppApiResponse,
   WhatsAppDispatchRecord
@@ -44,6 +47,15 @@ export async function POST(
 ): Promise<NextResponse<SendWhatsAppApiResponse>> {
   if (!isTrustedBrowserRequest(req)) {
     return NextResponse.json(CROSS_SITE_REJECTION, { status: 403 });
+  }
+
+  const clientKey =
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  if (!withinRateLimit(clientKey)) {
+    return NextResponse.json(
+      { ok: false, error: "Too many dispatch requests. Wait a minute." },
+      { status: 429 }
+    );
   }
 
   const clientIp =

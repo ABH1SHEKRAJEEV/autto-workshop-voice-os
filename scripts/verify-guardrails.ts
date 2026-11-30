@@ -95,9 +95,12 @@ check(".env.example carries placeholders only", () => {
 });
 
 // 4. Docker boot contract.
-check("docker-compose exposes 3000, has no version key and no env_file", () => {
+check("docker-compose exposes 3000 on loopback only, no version key, no env_file", () => {
   const compose = read("docker-compose.yml");
-  assert.ok(/ports:/.test(compose) && /"3000:3000"/.test(compose), "port 3000 must be published");
+  assert.ok(
+    compose.includes('"127.0.0.1:3000:3000"'),
+    "the API is unauthenticated by design, so 3000 must bind loopback only"
+  );
   assert.ok(!/^\s*version:/m.test(compose), "deprecated top-level version key");
   assert.ok(!/env_file:/.test(compose), "compose must boot without any .env file");
   assert.ok(/\/api\/health/.test(compose), "healthcheck must hit /api/health");
@@ -190,6 +193,29 @@ check("English readback never reaches the Hindi-only sidecar", () => {
     ),
     "English mode must speak englishReadback, not a Hinglish stub"
   );
+});
+
+check("Every mutating route rejects cross-site writes and is rate limited", () => {
+  const apiDir = path.join(ROOT, "src/app/api");
+  const routes = fs
+    .readdirSync(apiDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => `src/app/api/${entry.name}/route.ts`)
+    .filter((rel) => fs.existsSync(path.join(ROOT, rel)))
+    .filter((rel) => read(rel).includes("export async function POST"));
+
+  assert.ok(routes.length >= 4, "expected at least four mutating routes");
+  for (const rel of routes) {
+    const source = read(rel);
+    assert.ok(
+      source.includes("isTrustedBrowserRequest"),
+      `${rel} must reject cross-site writes`
+    );
+    assert.ok(
+      /createRateLimiter|withinRateLimit|checkRateLimit/.test(source),
+      `${rel} must rate limit writes`
+    );
+  }
 });
 
 check("The readback length cap is the same on both sides of the container", () => {

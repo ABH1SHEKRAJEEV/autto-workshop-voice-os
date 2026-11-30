@@ -44,6 +44,11 @@ COPY server.py ./server.py
 # the image build instead of letting that reach a judge's ear.
 RUN python3 test_normalizer.py
 
+# Nothing here needs root: the voice is read from disk and temp audio goes to
+# /tmp. Running unprivileged keeps a synthesis bug from owning the container.
+RUN useradd --create-home --uid 10002 piper     && chown -R piper:piper /app
+USER piper
+
 EXPOSE 8001
 
 CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "1"]
