@@ -15,6 +15,8 @@ services:
       - AUTTO_DATA_DIR=/tmp/.autto-data
       # Optional Groq pass. Empty by default so zero-key boot is unchanged.
       - GROQ_API_KEY=${GROQ_API_KEY:-}
+      # Second account, only used when the first key is refused or rate limited.
+      - GROQ_API_KEY_FALLBACK=${GROQ_API_KEY_FALLBACK:-}
       # Optional best-sounding voice. Empty by default, and a rejected or unpaid
       # key falls through to the local Pi voice instead of failing the readback.
       - ELEVENLABS_API_KEY=${ELEVENLABS_API_KEY:-}
