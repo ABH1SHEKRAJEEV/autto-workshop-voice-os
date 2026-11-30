@@ -15,6 +15,25 @@ const DEFAULT_SVG_PROPS = {
   strokeLinejoin: "miter" as const
 };
 
+/** Brand mark: an ink waveform inside an orange workshop ticket. */
+export function AuttoMark({ size = 32, className = "", ...rest }: AuttoIconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      className={className}
+      aria-hidden="true"
+      {...rest}
+    >
+      <rect x="1" y="1" width="30" height="30" rx="7" fill="#FF6B00" />
+      <rect x="9.8" y="12" width="3" height="8" rx="1.5" fill="#0B0C0E" />
+      <rect x="14.5" y="8.5" width="3" height="15" rx="1.5" fill="#0B0C0E" />
+      <rect x="19.2" y="12" width="3" height="8" rx="1.5" fill="#0B0C0E" />
+    </svg>
+  );
+}
+
 export function NeckbandMicIcon({
   size = 20,
   className = "",

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import {
+  AuttoMark,
   CheckStampIcon,
   KhataLedgerIcon,
   NeckbandMicIcon,
@@ -80,9 +81,7 @@ export function BayStoriesRail({
         {/* Top Garage Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-pit-line">
           <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-9 h-9 rounded-[3px] bg-signal-orange text-pit-black font-mono font-extrabold text-sm tracking-tighter">
-              AU
-            </div>
+            <AuttoMark size={36} className="shrink-0" />
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-base font-bold tracking-tight text-ticket-ivory font-mono">
