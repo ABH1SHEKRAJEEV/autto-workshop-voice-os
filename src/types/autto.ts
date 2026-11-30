@@ -237,12 +237,10 @@ export type VoiceCommandApiResponse =
   | { ok: false; error: string };
 
 export type NluEngine =
-  | "GEMINI_STRUCTURED_NLU"
   | "GROQ_STRUCTURED_NLU"
   | "DETERMINISTIC_HINGLISH_ENGINE";
 
 export interface RuntimeCapabilities {
-  hasGeminiKey: boolean;
   hasGroqKey: boolean;
   /** The same Groq key can speak the readback through Orpheus. */
   hasCloudVoice: boolean;

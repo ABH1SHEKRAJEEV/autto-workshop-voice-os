@@ -638,11 +638,11 @@ function guardUnspokenPrices(
 function readRemoteNlu(
   rawJsonText: string,
   rawUtterance: string,
-  engineUsed: "GEMINI_STRUCTURED_NLU" | "GROQ_STRUCTURED_NLU",
+  engineUsed: "GROQ_STRUCTURED_NLU",
   startTime: number
 ): {
   parsed: ParsedVoiceCommand;
-  engineUsed: "GEMINI_STRUCTURED_NLU" | "GROQ_STRUCTURED_NLU";
+  engineUsed: "GROQ_STRUCTURED_NLU";
   latencyMs: number;
 } {
   const validated = ParsedVoiceCommandSchema.parse(
@@ -660,67 +660,15 @@ export async function parseWorkshopVoiceCommand(
 ): Promise<{
   parsed: ParsedVoiceCommand;
   engineUsed:
-    | "GEMINI_STRUCTURED_NLU"
     | "GROQ_STRUCTURED_NLU"
     | "DETERMINISTIC_HINGLISH_ENGINE";
   latencyMs: number;
 }> {
   const startTime = Date.now();
-  const geminiKey = process.env.GEMINI_API_KEY;
 
-  if (
-    geminiKey &&
-    geminiKey !== "your_server_side_gemini_api_key_here" &&
-    geminiKey.length > 15
-  ) {
-    try {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: {
-              parts: [{ text: AUTTO_NLU_SYSTEM_PROMPT }]
-            },
-            contents: [
-              {
-                role: "user",
-                parts: [{ text: rawUtterance }]
-              }
-            ],
-            generationConfig: {
-              temperature: 0.1,
-              responseMimeType: "application/json"
-            }
-          }),
-          signal: AbortSignal.timeout(3500)
-        }
-      );
-
-      if (response.ok) {
-        const data = await response.json();
-        const rawJsonText =
-          data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        if (rawJsonText) {
-          return readRemoteNlu(
-            rawJsonText,
-            rawUtterance,
-            "GEMINI_STRUCTURED_NLU",
-            startTime
-          );
-        }
-      }
-    } catch {
-      // Fall through cleanly to deterministic Hinglish engine
-    }
-  }
-
-
-  // Optional Groq pass: same contract, same schema, same deterministic money.
-  // It only re-reads messy Hinglish into the six actions. A price the user did
-  // not actually say is discarded here, because inventing a rupee figure is the
-  // one failure this product cannot absorb.
+  // Groq is the context pass: it reads a line the shop dictionary has never
+  // seen and maps it back onto the six actions. Same schema as the local
+  // engine, and a price nobody said is still discarded by the guard after it.
   const groqKey = process.env.GROQ_API_KEY;
   const groqUsable = Date.now() > groqDisabledUntil;
   if (groqUsable && groqKey && groqKey !== "your_optional_groq_key_here" && groqKey.length > 20) {
@@ -777,7 +725,8 @@ export async function parseWorkshopVoiceCommand(
         }
       }
     } catch {
-      // Fall through to the deterministic engine, exactly as Gemini does.
+      // Fall through to the deterministic engine, so a bad key or a bad reply
+      // costs one request and never a command.
     }
   }
 

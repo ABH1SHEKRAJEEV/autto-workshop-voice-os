@@ -20,7 +20,7 @@ Fixed on 2026-11-28: the earlier hardcoded `WISPR_FLOW_PRO` source tag and the s
 
 ## 3. Runtime AI vs. Deterministic Code Boundary (`LOX-02`)
 
-- **NLU Intent & Entity Parsing (`src/lib/intentParser.ts`):** Optional structured-output parsing (Gemini 2.5 Flash) paired with a deterministic Hinglish multi-clause parser. Both share the same 6-action contract, including `UNRECOGNIZED_NOISE`. With no key configured, only the deterministic engine runs.
+- **NLU Intent & Entity Parsing (`src/lib/intentParser.ts`):** Optional structured-output parsing (Groq `openai/gpt-oss-120b`) paired with a deterministic Hinglish multi-clause parser. Both share the same 6-action contract, including `UNRECOGNIZED_NOISE`. With no key configured, only the deterministic engine runs.
 - **Zero LLM Math Guarantee (`src/lib/billingEngine.ts`):** All SKU price lookups, 18%/28% GST inclusive splits, invoice subtotals, voice-undo price overrides and idempotent customer udhaar balances run in deterministic TypeScript, verified by `scripts/verify-task1.ts`, `scripts/verify-e2e.ts` and `scripts/argon-high-stress-test.ts` (31 scenarios).
 - **Server-Locked UPI (`LOX-03`):** The merchant VPA and display name come from the server runtime only. Voice utterances and request bodies cannot override them.
 - **Optional Cloud Readback (`src/app/api/tts/route.ts`):** Speech synthesis is not a decision. The text spoken is the server-built one-line `shortReadback`, and a Groq key only changes the voice: no key, a rejected key or a failed playback keeps the ranked browser voice, and the key never reaches the browser.

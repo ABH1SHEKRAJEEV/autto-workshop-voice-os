@@ -50,7 +50,7 @@ Adds one internal-only service, `tts` (no host port), running a native Hindi Pip
 
 No `.env` file, no API key, no manual step. The app boots and works end to end on the deterministic Hinglish engine:
 
-- Gemini NLU is optional. With no `GEMINI_API_KEY`, the header badge reports `Local Hinglish Engine (API Key Not Set)` and every command still parses locally.
+- Groq NLU is the optional context pass. With no `GROQ_API_KEY`, the header badge reports `Local Hinglish Engine (API Key Not Set)` and every scripted command still parses locally.
 - Readback voices are optional. The `voice` menu offers `Neural: Piper Hindi (Local)` when the `neural-tts` profile is running, `Cloud: Groq Orpheus` when a `GROQ_API_KEY` exists, and otherwise nothing but the ranked browser voice. The labels come from a `/health` probe, never from an environment variable, so no badge claims a voice that is not there. One failed request latches the server voice off for the session instead of retrying on every command.
 - Twilio WhatsApp Cloud dispatch is optional. With no credentials, the customer receipt drawer and wa.me link handle delivery.
 - Every rupee figure is computed in `src/lib/billingEngine.ts`. Never by the LLM, and never in the browser.
@@ -90,7 +90,7 @@ Coverage includes RTO and phone fuzzing, spoken quantity extraction, cross-claus
 
 | Path | Responsibility |
 | --- | --- |
-| `src/lib/intentParser.ts` | Gemini or Groq structured NLU, shape-coerced, with a deterministic Hinglish fallback and a 6-action contract |
+| `src/lib/intentParser.ts` | Deterministic Hinglish parser first, Groq context NLU as the optional pass, one 6-action contract behind both |
 | `src/lib/billingEngine.ts` | GST inclusive splits, udhaar balances, voice undo (never touched by the LLM) |
 | `src/lib/upiGenerator.ts` | Server-locked NPCI UPI URI and a real scannable QR (qrcode-generator) |
 | `src/lib/db.ts` | JSON workshop database, seed floor, history recall briefing |

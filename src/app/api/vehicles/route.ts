@@ -22,13 +22,6 @@ import {
 // Mirrors the exact key check used by src/lib/intentParser.ts (LOX-01).
 // Returns booleans only, never the secret value itself.
 function readRuntimeCapabilities(): RuntimeCapabilities {
-  const geminiKey = process.env.GEMINI_API_KEY;
-  const hasGeminiKey = Boolean(
-    geminiKey &&
-      geminiKey !== "your_server_side_gemini_api_key_here" &&
-      geminiKey.length > 15
-  );
-
   const groqKey = process.env.GROQ_API_KEY;
   const hasGroqKey = Boolean(
     groqKey &&
@@ -44,14 +37,11 @@ function readRuntimeCapabilities(): RuntimeCapabilities {
   );
 
   return {
-    hasGeminiKey,
     hasGroqKey,
     hasCloudVoice: hasGroqKey,
     hasTwilioConfig,
-    modeLabel: hasGeminiKey
-      ? "Gemini NLU Live"
-      : hasGroqKey
-      ? "Groq configured (deterministic fallback)"
+    modeLabel: hasGroqKey
+      ? "Groq context NLU active"
       : "Local Hinglish Engine (API Key Not Set)",
     merchantVpa: process.env.MERCHANT_UPI_VPA || "autocraftgarage@okaxis",
     merchantName:

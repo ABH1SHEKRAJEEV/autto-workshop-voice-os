@@ -15,7 +15,7 @@ Out of scope: multi-user accounts, internet-facing deployment, tenant isolation,
 | Cross-site write rejection | `src/lib/requestGuard.ts`. Any `POST` whose `Origin` host differs from the `Host` header is rejected with HTTP 403. Requests without `Origin` (curl, scripts, health checks) pass, because only browsers attach it. |
 | No secrets in the client | No `NEXT_PUBLIC_` secret keys. `/api/vehicles` returns booleans and the public merchant VPA, never key material. |
 | Server-locked merchant VPA | `MERCHANT_UPI_VPA` is read from the server environment only. Voice utterances and request bodies cannot override the payee. |
-| Zero-key boot | The app runs with no `.env`. Optional Gemini and Twilio paths are skipped, and the UI reports the mode instead of pretending. |
+| Zero-key boot | The app runs with no `.env`. Optional Groq, ElevenLabs and Twilio paths are skipped, and the UI reports the mode instead of pretending. |
 | Input caps | Every request body is validated by Zod with length and range limits. `utterance` is capped at 600 characters. |
 | Rate limiting | In-memory sliding window on every mutating route: 30 requests per minute for voice and workshop actions, 20 for WhatsApp, 40 for readback, keyed by client IP. Resets on restart and is per container. |
 | Loopback-only publish | `docker-compose.yml` publishes `127.0.0.1:3000:3000`, so an unauthenticated API is not reachable from the venue Wi-Fi. Changing that line requires adding authentication first. |
